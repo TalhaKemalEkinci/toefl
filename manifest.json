@@ -1,0 +1,18 @@
+{
+  "name": "TOEFL iBT 2026 Koçluk Stüdyosu",
+  "short_name": "TOEFL 2026",
+  "description": "TOEFL iBT 2026 Kelime Labı, Reading, Listening, Writing ve Speaking Stüdyosu",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
