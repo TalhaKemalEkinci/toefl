@@ -821,24 +821,31 @@ body.dark-mode .vocab-card.custom-yellow-card {
   .site-goal-ring-sub { font-size: 7px; }
 }
   
-/* ===== V83: MATHEMATICALLY DEAD-CENTER ZERO-SCROLL 3D ARENA + UPGRADED ANIMATIONS + ACTIVE SENTENCE PRACTICE ===== */
+/* ===== V84: DEAD-CENTER ZERO-SCROLL 3D ARENA + ZERO-CROP PROPORTIONAL IMAGES + ACTIVE SENTENCE PRACTICE ===== */
 #review-arena-overlay.arena-backdrop {
   position: fixed !important;
   inset: 0 !important;
   height: 100dvh !important;
   max-height: 100dvh !important;
   overflow: hidden !important;
-  display: grid !important;
-  grid-template-rows: auto auto 1fr !important;
-  justify-items: center !important;
+  display: flex !important;
+  flex-direction: column !important;
   align-items: center !important;
+  justify-content: flex-start !important;
   padding: calc(8px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom)) !important;
 }
 #review-arena-overlay .arena-hud {
+  flex: 0 0 auto !important;
+  width: 100%;
+  max-width: 520px;
+}
+#review-arena-overlay .arena-day-strip {
+  flex: 0 0 auto !important;
   width: 100%;
   max-width: 520px;
 }
 #review-arena-overlay .arena-prog-track {
+  flex: 0 0 auto !important;
   width: 100%;
   max-width: 520px;
   margin-top: 6px;
@@ -849,10 +856,10 @@ body.dark-mode .vocab-card.custom-yellow-card {
   box-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
 }
 #review-arena-overlay .arena-stage {
+  flex: 1 1 0% !important;
   width: 100% !important;
-  height: 100% !important;
   min-height: 0 !important;
-  padding: 0 !important;
+  padding: 6px 0 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -888,13 +895,35 @@ body.dark-mode .vocab-card.custom-yellow-card {
   border-radius: 20px;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
 }
-#review-arena-overlay .nb-img-wrap,
-#review-arena-overlay .nano-banana-card {
-  width: 100% !important;
-  max-width: 460px !important;
-  margin: 4px auto 7px !important;
-  border-radius: 12px !important;
+/* Global zero-crop proportional image sizing (fits natural 4:3 / 1:1 ratio with zero slicing) */
+.nb-img-wrap,
+.nano-banana-card,
+.wiki-photo-card {
+  width: fit-content !important;
+  max-width: 100% !important;
+  margin: 6px auto 10px !important;
+  border-radius: 13px !important;
   position: relative !important;
+  background: #020617 !important;
+}
+.nb-img-wrap img,
+.nano-banana-card img,
+.wiki-photo-card img {
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: clamp(190px, 32vh, 280px) !important;
+  object-fit: contain !important;
+  display: block !important;
+  margin: 0 auto !important;
+}
+#review-arena-overlay .nb-img-wrap,
+#review-arena-overlay .nano-banana-card,
+#review-arena-overlay .wiki-photo-card {
+  width: fit-content !important;
+  max-width: 100% !important;
+  margin: 4px auto 8px !important;
+  border-radius: 12px !important;
 }
 /* Hide bulky header strip inside 3D Arena to keep card sleek & zero-scroll; keep upload btn floating */
 #review-arena-overlay .nano-banana-card > div:first-child {
@@ -910,11 +939,15 @@ body.dark-mode .vocab-card.custom-yellow-card {
   display: none !important;
 }
 #review-arena-overlay .nb-img-wrap img,
-#review-arena-overlay .nano-banana-card img {
-  height: clamp(135px, 24vh, 210px) !important;
-  width: 100% !important;
-  object-fit: cover !important;
+#review-arena-overlay .nano-banana-card img,
+#review-arena-overlay .wiki-photo-card img {
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: clamp(160px, 28vh, 250px) !important;
+  object-fit: contain !important;
   display: block !important;
+  margin: 0 auto !important;
 }
 #review-arena-overlay .arena-word-block {
   margin: 2px 0 4px;
@@ -972,14 +1005,16 @@ body.dark-mode .vocab-card.custom-yellow-card {
     font-size: 12.5px;
   }
   #review-arena-overlay .nb-img-wrap img,
-  #review-arena-overlay .nano-banana-card img {
-    height: clamp(105px, 19vh, 155px) !important;
+  #review-arena-overlay .nano-banana-card img,
+  #review-arena-overlay .wiki-photo-card img {
+    max-height: clamp(135px, 23vh, 185px) !important;
   }
 }
 @media (max-height: 700px) {
   #review-arena-overlay .arena-card { padding: 8px 12px 8px; }
   #review-arena-overlay .nb-img-wrap img,
-  #review-arena-overlay .nano-banana-card img { height: clamp(95px, 18vh, 145px) !important; }
+  #review-arena-overlay .nano-banana-card img,
+  #review-arena-overlay .wiki-photo-card img { max-height: clamp(120px, 24vh, 175px) !important; }
   #review-arena-overlay .arena-word-text { font-size: 20px; }
   #review-arena-overlay .arena-ex-box { padding: 5px 9px; font-size: 11.5px; margin-bottom: 5px; }
   #review-arena-overlay .arena-opt-btn { min-height: 32px; padding: 4px 8px; font-size: 12px; }
@@ -1036,8 +1071,9 @@ body.dark-mode .vocab-card.custom-yellow-card {
 }
 /* Active Sentence Practice Mode UI */
 #review-arena-overlay.active-speak-mode .nb-img-wrap img,
-#review-arena-overlay.active-speak-mode .nano-banana-card img {
-  height: clamp(92px, 15vh, 134px) !important;
+#review-arena-overlay.active-speak-mode .nano-banana-card img,
+#review-arena-overlay.active-speak-mode .wiki-photo-card img {
+  max-height: clamp(115px, 19vh, 165px) !important;
 }
 .as-meaning-row {
   text-align: center;
