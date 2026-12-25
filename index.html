@@ -821,7 +821,7 @@ body.dark-mode .vocab-card.custom-yellow-card {
   .site-goal-ring-sub { font-size: 7px; }
 }
   
-/* ===== V85: SAFARI-PROOF DEAD-CENTER 3D ARENA + BIG ZERO-CROP IMAGES + COMPACT 2x2 OPTIONS ===== */
+/* ===== V86: SAFARI-PROOF DEAD-CENTER 3D ARENA + MAX-AREA ZERO-CROP IMAGE + COMPACT 2x2 OPTIONS ===== */
 #review-arena-overlay.arena-backdrop {
   position: fixed !important;
   top: 0 !important;
@@ -837,25 +837,25 @@ body.dark-mode .vocab-card.custom-yellow-card {
   flex-direction: column !important;
   align-items: center !important;
   justify-content: flex-start !important;
-  padding: calc(8px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom)) !important;
+  padding: calc(6px + env(safe-area-inset-top)) 14px calc(8px + env(safe-area-inset-bottom)) !important;
 }
 #review-arena-overlay .arena-hud {
   flex: 0 0 auto !important;
-  width: min(560px, calc(100vw - 28px)) !important;
-  max-width: 560px !important;
+  width: min(760px, calc(100vw - 28px)) !important;
+  max-width: 760px !important;
   margin: 0 auto !important;
 }
 #review-arena-overlay .arena-day-strip {
   flex: 0 0 auto !important;
-  width: min(560px, calc(100vw - 28px)) !important;
-  max-width: 560px !important;
+  width: min(760px, calc(100vw - 28px)) !important;
+  max-width: 760px !important;
   margin: 0 auto !important;
 }
 #review-arena-overlay .arena-prog-track {
   flex: 0 0 auto !important;
-  width: min(560px, calc(100vw - 28px)) !important;
-  max-width: 560px !important;
-  margin: 6px auto 0 !important;
+  width: min(760px, calc(100vw - 28px)) !important;
+  max-width: 760px !important;
+  margin: 5px auto 0 !important;
   height: 5px;
 }
 #review-arena-overlay .arena-prog-fill {
@@ -866,7 +866,7 @@ body.dark-mode .vocab-card.custom-yellow-card {
   flex: 1 1 0% !important;
   width: 100% !important;
   min-height: 0 !important;
-  padding: 6px 0 !important;
+  padding: 4px 0 !important;
   display: grid !important;
   place-items: center !important;
   overflow: visible !important;
@@ -880,8 +880,8 @@ body.dark-mode .vocab-card.custom-yellow-card {
 }
 #review-arena-overlay .arena-deck-wrap {
   display: block !important;
-  width: min(560px, calc(100vw - 28px)) !important;
-  max-width: 560px !important;
+  width: min(760px, calc(100vw - 28px)) !important;
+  max-width: 760px !important;
   margin: 0 auto !important;
 }
 #review-arena-overlay .arena-deck-back-1 {
@@ -892,11 +892,14 @@ body.dark-mode .vocab-card.custom-yellow-card {
 }
 #review-arena-overlay .arena-card {
   width: 100% !important;
-  max-height: calc(100dvh - 68px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow-y: auto;
-  padding: 10px 15px 10px;
+  padding: 9px 16px 9px;
   border-radius: 20px;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+#review-arena-overlay .arena-card-top {
+  margin-bottom: 3px;
 }
 /* Global zero-crop proportional image sizing (fits natural 4:3 / 1:1 ratio cleanly) */
 .nb-img-wrap,
@@ -913,20 +916,21 @@ body.dark-mode .vocab-card.custom-yellow-card {
 .nano-banana-card img,
 .wiki-photo-card img {
   width: auto !important;
-  height: auto !important;
+  height: clamp(240px, 46vh, 460px) !important;
   max-width: 100% !important;
-  max-height: clamp(220px, 36vh, 330px) !important;
+  max-height: 46vh !important;
   object-fit: contain !important;
   display: block !important;
   margin: 0 auto !important;
 }
+/* 3D Arena: Maximize image area to fill ALL remaining viewport height with zero cropping & zero scroll */
 #review-arena-overlay .nb-img-wrap,
 #review-arena-overlay .nano-banana-card,
 #review-arena-overlay .wiki-photo-card {
   width: fit-content !important;
   max-width: 100% !important;
-  margin: 4px auto 8px !important;
-  border-radius: 12px !important;
+  margin: 3px auto 6px !important;
+  border-radius: 13px !important;
 }
 /* Hide bulky header strip inside 3D Arena; keep upload button floating in top-right */
 #review-arena-overlay .nano-banana-card > div:first-child {
@@ -945,25 +949,25 @@ body.dark-mode .vocab-card.custom-yellow-card {
 #review-arena-overlay .nano-banana-card img,
 #review-arena-overlay .wiki-photo-card img {
   width: auto !important;
-  height: auto !important;
+  height: clamp(220px, calc(100dvh - 320px), 540px) !important;
   max-width: 100% !important;
-  max-height: clamp(220px, 38vh, 330px) !important;
+  max-height: calc(100dvh - 320px) !important;
   object-fit: contain !important;
   display: block !important;
   margin: 0 auto !important;
 }
 #review-arena-overlay .arena-word-block {
-  margin: 0 0 4px;
+  margin: 0 0 3px;
   gap: 8px;
 }
 #review-arena-overlay .arena-word-text {
-  font-size: clamp(21px, 3vh, 26px);
+  font-size: clamp(20px, 2.8vh, 25px);
 }
 #review-arena-overlay .arena-ex-box {
-  padding: 6px 10px;
+  padding: 5px 10px;
   font-size: 12.5px;
-  line-height: 1.35;
-  margin-bottom: 7px;
+  line-height: 1.34;
+  margin-bottom: 6px;
 }
 #review-arena-overlay .arena-opts-list {
   display: grid;
@@ -972,8 +976,8 @@ body.dark-mode .vocab-card.custom-yellow-card {
 }
 #review-arena-overlay .arena-opt-btn {
   min-height: 36px;
-  padding: 6px 10px;
-  font-size: 12.5px;
+  padding: 6px 11px;
+  font-size: 13px;
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
   animation: arenaOptIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -994,7 +998,7 @@ body.dark-mode .vocab-card.custom-yellow-card {
   animation: arenaOptIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 #review-arena-overlay .arena-foot-hint {
-  margin-top: 5px;
+  margin-top: 4px;
   font-size: 10.5px;
 }
 @media (max-width: 540px) {
@@ -1010,16 +1014,22 @@ body.dark-mode .vocab-card.custom-yellow-card {
   #review-arena-overlay .nb-img-wrap img,
   #review-arena-overlay .nano-banana-card img,
   #review-arena-overlay .wiki-photo-card img {
-    max-height: clamp(165px, 28vh, 220px) !important;
+    width: 100% !important;
+    height: auto !important;
+    max-width: 100% !important;
+    max-height: clamp(190px, calc(100dvh - 385px), 330px) !important;
   }
 }
-@media (max-height: 700px) {
-  #review-arena-overlay .arena-card { padding: 8px 12px 8px; }
+@media (max-height: 660px) {
+  #review-arena-overlay .arena-card { padding: 7px 12px 7px; }
   #review-arena-overlay .nb-img-wrap img,
   #review-arena-overlay .nano-banana-card img,
-  #review-arena-overlay .wiki-photo-card img { max-height: clamp(165px, 34vh, 235px) !important; }
-  #review-arena-overlay .arena-word-text { font-size: 20px; }
-  #review-arena-overlay .arena-ex-box { padding: 5px 9px; font-size: 11.5px; margin-bottom: 5px; }
+  #review-arena-overlay .wiki-photo-card img {
+    height: clamp(160px, calc(100dvh - 295px), 340px) !important;
+    max-height: calc(100dvh - 295px) !important;
+  }
+  #review-arena-overlay .arena-word-text { font-size: 19px; }
+  #review-arena-overlay .arena-ex-box { padding: 4px 9px; font-size: 11.5px; margin-bottom: 5px; }
   #review-arena-overlay .arena-opt-btn { min-height: 32px; padding: 4px 8px; font-size: 12px; }
 }
 /* Normal Kelime Labı .vocab-card centering */
@@ -1034,7 +1044,7 @@ body.dark-mode .vocab-card.custom-yellow-card {
   width: 100% !important;
   margin-left: auto !important;
   margin-right: auto !important;
-  max-width: 620px !important;
+  max-width: 760px !important;
 }
 @keyframes arenaOptIn {
   from { opacity: 0; transform: translateY(7px); }
@@ -1084,7 +1094,8 @@ body.dark-mode .vocab-card.custom-yellow-card {
 #review-arena-overlay.active-speak-mode .nb-img-wrap img,
 #review-arena-overlay.active-speak-mode .nano-banana-card img,
 #review-arena-overlay.active-speak-mode .wiki-photo-card img {
-  max-height: clamp(140px, 24vh, 200px) !important;
+  height: clamp(160px, calc(100dvh - 410px), 340px) !important;
+  max-height: calc(100dvh - 410px) !important;
 }
 .as-meaning-row {
   text-align: center;
@@ -3886,16 +3897,16 @@ function renderArenaVisualSlot(entry, revealed = false) {
   // Tier 1: User-uploaded image override
   const customSrc = (typeof APP_STATE !== 'undefined' && APP_STATE.vocabImages && APP_STATE.vocabImages[safeId]) || '';
   if (customSrc) {
-    return `<div class="nb-img-wrap" style="width:100%;max-width:420px;margin:4px auto 6px;border-radius:12px;overflow:hidden;border:1.5px solid rgba(56,189,248,0.45);background:#0f172a">
-      <img src="${customSrc}" alt="${esc(entry.w)}" style="width:100%;height:clamp(245px,38vh,330px);object-fit:cover;display:block;margin:0 auto" />
+    return `<div class="nb-img-wrap" style="width:fit-content;max-width:100%;margin:3px auto 6px;border-radius:13px;overflow:hidden;border:1.5px solid rgba(56,189,248,0.45);background:#020617">
+      <img src="${customSrc}" alt="${esc(entry.w)}" style="width:auto;height:clamp(220px,calc(100dvh - 320px),540px);max-width:100%;object-fit:contain;display:block;margin:0 auto" />
     </div>`;
   }
 
   // Tier 1B / Tier 2: Concrete & Economics-Biased Academic Visuals (Nano Banana local image → strict headword Economics/Academic SVG)
   const arch = detectAcademicArchetype(entry);
   if (NANO_BANANA_SCENES[safeId]) {
-    return `<div class="nb-img-wrap" style="width:100%;max-width:420px;margin:4px auto 6px;border-radius:12px;overflow:hidden;border:1.5px solid rgba(56,189,248,0.45);background:#0b1224">
-      <img src="vocab_images/${safeId}.jpg" alt="${esc(entry.w)}" data-fb="0" onerror="handleVocabImgError(this,'${safeId}',false)" style="width:100%;height:clamp(245px,38vh,330px);object-fit:cover;display:block;margin:0 auto" />
+    return `<div class="nb-img-wrap" style="width:fit-content;max-width:100%;margin:3px auto 6px;border-radius:13px;overflow:hidden;border:1.5px solid rgba(56,189,248,0.45);background:#020617">
+      <img src="vocab_images/${safeId}.jpg" alt="${esc(entry.w)}" data-fb="0" onerror="handleVocabImgError(this,'${safeId}',false)" style="width:auto;height:clamp(220px,calc(100dvh - 320px),540px);max-width:100%;object-fit:contain;display:block;margin:0 auto" />
     </div>`;
   }
   if (arch) {
@@ -13261,7 +13272,7 @@ renderArenaVisualSlot = function(entry, revealed = false) {
   const customSrc = (typeof APP_STATE !== 'undefined' && APP_STATE.vocabImages && APP_STATE.vocabImages[safeId]) || '';
   if (customSrc) {
     return `<div class="nb-img-wrap v56-half-card" style="width:100%;max-width:560px;margin:4px auto 10px;border-radius:14px;overflow:hidden;border:1.5px solid rgba(56,189,248,0.55);background:#0f172a">
-      <img src="${customSrc}" alt="${esc(entry.w)}" style="width:100%;height:clamp(245px,38vh,330px);object-fit:cover;display:block;margin:0 auto" />
+      <img src="${customSrc}" alt="${esc(entry.w)}" style="width:auto;height:clamp(220px,calc(100dvh - 320px),540px);max-width:100%;object-fit:contain;display:block;margin:0 auto" />
     </div>`;
   }
 
@@ -18211,7 +18222,7 @@ window.TOEFL_CLOUD_SYNC_KEY = "talha_toefl_2026";
     const customSrc = (typeof APP_STATE !== 'undefined' && APP_STATE.vocabImages && APP_STATE.vocabImages[safeId]) || '';
     if (customSrc) {
       return `<div class="nb-img-wrap v56-half-card" style="width:100%;max-width:560px;margin:4px auto 10px;border-radius:14px;overflow:hidden;border:1.5px solid rgba(56,189,248,0.55);background:#0f172a;box-shadow:0 10px 26px rgba(2,6,23,0.48)">
-        <img src="${customSrc}" alt="${esc(entry.w)}" style="width:100%;height:clamp(245px,38vh,330px);object-fit:cover;display:block;margin:0 auto" />
+        <img src="${customSrc}" alt="${esc(entry.w)}" style="width:auto;height:clamp(220px,calc(100dvh - 320px),540px);max-width:100%;object-fit:contain;display:block;margin:0 auto" />
       </div>`;
     }
 
