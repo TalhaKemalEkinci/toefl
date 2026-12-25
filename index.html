@@ -820,7 +820,272 @@ body.dark-mode .vocab-card.custom-yellow-card {
   .site-goal-ring-txt { font-size: 12.5px; }
   .site-goal-ring-sub { font-size: 7px; }
 }
-  </style>
+  
+/* ===== V82: DEAD-CENTER ZERO-SCROLL 3D ARENA + UPGRADED ANIMATIONS + ACTIVE SENTENCE PRACTICE ===== */
+#review-arena-overlay.arena-backdrop {
+  justify-content: space-between;
+  padding: calc(6px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+#review-arena-overlay .arena-hud {
+  max-width: 470px;
+}
+#review-arena-overlay .arena-prog-track {
+  max-width: 470px;
+  margin-top: 5px;
+  height: 5px;
+}
+#review-arena-overlay .arena-prog-fill {
+  transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
+}
+#review-arena-overlay .arena-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 6px 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#review-arena-overlay .arena-glow {
+  animation: arenaGlowBreath 4.2s ease-in-out infinite;
+}
+@keyframes arenaGlowBreath {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.07); opacity: 1; }
+}
+#review-arena-overlay .arena-deck-wrap {
+  max-width: 460px;
+}
+#review-arena-overlay .arena-card {
+  padding: 10px 14px 10px;
+  border-radius: 20px;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+#review-arena-overlay .nb-img-wrap,
+#review-arena-overlay .nano-banana-card {
+  max-width: 430px !important;
+  margin: 3px auto 6px !important;
+  border-radius: 12px !important;
+}
+#review-arena-overlay .nano-banana-card > div:first-child {
+  padding: 3px 10px !important;
+  font-size: 9.5px !important;
+}
+#review-arena-overlay .nb-img-wrap img,
+#review-arena-overlay .nano-banana-card img {
+  height: clamp(128px, 22vh, 190px) !important;
+  width: 100% !important;
+  object-fit: cover !important;
+}
+#review-arena-overlay .arena-word-block {
+  margin: 1px 0 4px;
+  gap: 8px;
+}
+#review-arena-overlay .arena-word-text {
+  font-size: clamp(21px, 3vh, 26px);
+}
+#review-arena-overlay .arena-ex-box {
+  padding: 6px 10px;
+  font-size: 12.5px;
+  line-height: 1.36;
+  margin-bottom: 6px;
+}
+#review-arena-overlay .arena-opts-list {
+  gap: 5px;
+}
+#review-arena-overlay .arena-opt-btn {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 13px;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  animation: arenaOptIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#review-arena-overlay .arena-opt-btn:nth-child(2) { animation-delay: 0.03s; }
+#review-arena-overlay .arena-opt-btn:nth-child(3) { animation-delay: 0.06s; }
+#review-arena-overlay .arena-opt-btn:nth-child(4) { animation-delay: 0.09s; }
+#review-arena-overlay .arena-opt-btn:hover:not(.is-correct):not(.is-wrong) {
+  transform: translateY(-1.5px);
+  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.22);
+}
+#review-arena-overlay .arena-opt-btn:active {
+  transform: scale(0.98);
+}
+#review-arena-overlay .arena-feedback-bar {
+  margin-top: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  animation: arenaOptIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#review-arena-overlay .arena-foot-hint {
+  margin-top: 5px;
+  font-size: 10.5px;
+}
+@keyframes arenaOptIn {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes arenaPulseOk {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.018); box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.42), 0 24px 55px rgba(22, 163, 74, 0.45); }
+  100% { transform: scale(1); }
+}
+@keyframes arenaShakeBad {
+  0%, 100% { transform: translateX(0); }
+  18% { transform: translateX(-7px) rotateZ(-0.6deg); }
+  36% { transform: translateX(7px) rotateZ(0.6deg); }
+  54% { transform: translateX(-5px); }
+  72% { transform: translateX(4px); }
+}
+#review-arena-overlay .arena-card.arena-state-ok {
+  animation: arenaPulseOk 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#review-arena-overlay .arena-card.arena-state-bad {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.38), 0 22px 50px rgba(220, 38, 38, 0.32);
+  animation: arenaShakeBad 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+@media (max-height: 740px) {
+  #review-arena-overlay .arena-card { padding: 8px 12px 8px; }
+  #review-arena-overlay .nb-img-wrap img,
+  #review-arena-overlay .nano-banana-card img { height: clamp(104px, 18.5vh, 148px) !important; }
+  #review-arena-overlay .arena-word-text { font-size: 21px; }
+  #review-arena-overlay .arena-ex-box { padding: 5px 9px; font-size: 12px; margin-bottom: 5px; }
+  #review-arena-overlay .arena-opt-btn { min-height: 33px; padding: 5px 9px; font-size: 12.5px; }
+}
+/* Active Speaking / Daily Production Toggle Button */
+.arena-active-btn {
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  background: rgba(14, 165, 233, 0.16);
+  color: #7dd3fc;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+}
+.arena-active-btn:hover { transform: translateY(-1px); background: rgba(14, 165, 233, 0.28); }
+.arena-active-btn:active { transform: scale(0.95); }
+.arena-active-btn.on {
+  background: linear-gradient(135deg, #0284c7, #6366f1);
+  border-color: #38bdf8;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+}
+/* Active Sentence Practice Mode UI */
+#review-arena-overlay.active-speak-mode .nb-img-wrap img,
+#review-arena-overlay.active-speak-mode .nano-banana-card img {
+  height: clamp(92px, 15vh, 134px) !important;
+}
+.as-meaning-row {
+  text-align: center;
+  font-size: 12.5px;
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  padding: 6px 10px;
+  margin-bottom: 7px;
+  line-height: 1.38;
+}
+.as-meaning-row strong { color: #38bdf8; }
+.as-textarea {
+  width: 100%;
+  min-height: 70px;
+  max-height: 110px;
+  resize: none;
+  border-radius: 12px;
+  border: 1.5px solid rgba(129, 140, 248, 0.42);
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  padding: 9px 12px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.as-textarea:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+}
+.as-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 7px;
+}
+.as-check-btn {
+  flex: 1;
+  border: none;
+  border-radius: 11px;
+  padding: 9px 14px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(135deg, #0ea5e9, #6366f1);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.18s ease, opacity 0.15s ease;
+}
+.as-check-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(14, 165, 233, 0.35); }
+.as-check-btn:active { transform: scale(0.98); }
+.as-check-btn:disabled { opacity: 0.6; cursor: wait; }
+.as-feedback-box {
+  margin-top: 8px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  font-size: 12px;
+  line-height: 1.42;
+  max-height: 145px;
+  overflow-y: auto;
+  animation: arenaOptIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.as-feedback-box.bad {
+  background: rgba(127, 29, 29, 0.38);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+}
+.as-feedback-box.ok {
+  background: rgba(20, 83, 45, 0.42);
+  border: 1px solid rgba(74, 222, 128, 0.55);
+  color: #bbf7d0;
+}
+.as-marked-sent {
+  background: rgba(15, 23, 42, 0.72);
+  padding: 6px 9px;
+  border-radius: 8px;
+  margin-bottom: 6px;
+  color: #f8fafc;
+  font-size: 13px;
+}
+.as-err-mark {
+  background: rgba(239, 68, 68, 0.35);
+  color: #fecaca;
+  border-bottom: 2px wavy #f87171;
+  border-radius: 3px;
+  padding: 0 2px;
+  font-weight: 700;
+}
+.as-err-list {
+  margin: 0;
+  padding-left: 16px;
+}
+.as-err-list li { margin-bottom: 3px; }
+.as-sugg-chip {
+  display: inline-block;
+  margin: 2px 3px 0 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.22);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  color: #bae6fd;
+  font-weight: 700;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+</style>
 </head>
 <body class="dark-mode">
 <header>
@@ -860,7 +1125,7 @@ body.dark-mode .vocab-card.custom-yellow-card {
 // ===== CORE STORAGE, SPEECH & DATA =====
 const LS_KEY = 'toefl_2026_studio_v4_state';
 function loadState() {
-  const defaults = { theme: 'dark', doneDays: {}, doneTasks: {}, closedDays: {}, listenAnswers: {}, ctwChecked: {}, classicAnswers: {}, dailyReadAnswers: {}, basAttempts: {}, writingDone: {}, speakingRecords: {}, shadowGraded: {}, vocabStatus: {}, basSolved: {}, basLabMastery: {}, basLabMistakes: {}, grammarMastered: {}, grammarQuizAns: {}, userAddedTekrar: {}, writingDrafts: {}, writingEvals: {}, listeningNotes: {}, shadowAnswers: {}, shadowSelfScores: {}, perfLog: [], customVocab: [], pdfMocks: {}, vocabErrors: {}, reviewQuizDaily: {}, errorReadAnswers: {}, studyHours: {}, weeklyHourGoals: {}, wikiPhotoCache: {}, enDefCache: {}, speakingResetV12: false, speakingResetV23: false, speakingResetV24: false, fixEtsClQ3V25: false, _v53Band6Migrated: false };
+  const defaults = { theme: 'dark', doneDays: {}, doneTasks: {}, closedDays: {}, listenAnswers: {}, ctwChecked: {}, classicAnswers: {}, dailyReadAnswers: {}, basAttempts: {}, writingDone: {}, speakingRecords: {}, shadowGraded: {}, vocabStatus: {}, basSolved: {}, basLabMastery: {}, basLabMistakes: {}, grammarMastered: {}, grammarQuizAns: {}, userAddedTekrar: {}, activeSpeakIds: {}, writingDrafts: {}, writingEvals: {}, listeningNotes: {}, shadowAnswers: {}, shadowSelfScores: {}, perfLog: [], customVocab: [], pdfMocks: {}, vocabErrors: {}, reviewQuizDaily: {}, errorReadAnswers: {}, studyHours: {}, weeklyHourGoals: {}, wikiPhotoCache: {}, enDefCache: {}, speakingResetV12: false, speakingResetV23: false, speakingResetV24: false, fixEtsClQ3V25: false, _v53Band6Migrated: false };
   try {
     const raw = localStorage.getItem(LS_KEY);
     if (raw) {
@@ -6695,7 +6960,7 @@ function renderVocab() {
       <div class="vocab-card ${isUserAddedVocab(cur) ? 'custom-yellow-card' : ''}">
         <div class="flex-between small muted">
           <span>Kart ${UI.vocabIdx + 1} / ${list.length} • <strong>Gün ${cur.day}</strong> • ${esc(cur.srcLabel)} ${isUserAddedVocab(cur) ? '<span class="custom-added-pill">⭐ Sonradan Eklendi</span>' : ''}</span>
-          <span class="pill ${st==='known'?'ok':st==='unknown'?'warn':'slate'}">${st==='known'?'✓ Elendi':st==='unknown'?'★ Tekrar Listesinde':'Yeni'}</span>
+          <span style="display:inline-flex;align-items:center;gap:6px"><button type="button" class="arena-active-btn ${isActiveSpeakWord(cur.id) ? 'on' : ''}" onclick="event.stopPropagation();toggleActiveSpeakWord('${cur.id}')" title="Aktif Cümle Pratiği listesine ekle/çıkar">${isActiveSpeakWord(cur.id) ? '💬 Aktif ✓' : '💬 Aktif'}</button><span class="pill ${st==='known'?'ok':st==='unknown'?'warn':'slate'}">${st==='known'?'✓ Elendi':st==='unknown'?'★ Tekrar Listesinde':'Yeni'}</span></span>
         </div>
         <div style="margin:14px auto 6px">${visSvg}</div>
         <div style="text-align:center;padding:8px 0 10px">
@@ -10655,6 +10920,7 @@ function render3DElimArenaHTML(overlay) {
           <div class="arena-card-top">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="arena-meta-tag">Gün ${cur.day} • ${esc(cur.pos || 'academic')}</span>${isUserAddedVocab(cur) ? '<span class="custom-added-pill">⭐ Sonradan Eklendi</span>' : ''}</div>
             <div style="display:flex;align-items:center;gap:6px">
+              <button type="button" class="arena-active-btn ${isActiveSpeakWord(cur.id) ? 'on' : ''}" onclick="event.stopPropagation();toggleActiveSpeakWord('${cur.id}')" title="Aktif Cümle Pratiği listesine ekle/çıkar">${isActiveSpeakWord(cur.id) ? '💬 Aktif ✓' : '💬 Aktif'}</button>
               <button type="button" class="arena-speak-btn" style="margin:0" onclick="event.stopPropagation();speakWord(${esc(JSON.stringify(cur.w))})">🔊 Kelime</button>
               <button type="button" class="arena-speak-btn" style="margin:0;background:rgba(30,41,59,0.85)" onclick="event.stopPropagation();speakText(${esc(JSON.stringify(cur.ex))}, 0.94)">🔊 Cümle</button>
             </div>
@@ -10759,6 +11025,7 @@ function render3DQuizArenaHTML(overlay) {
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="arena-meta-tag">Gün ${cur.day} • ${esc(cur.pos || 'academic')}</span>${isUserAddedVocab(cur) ? '<span class="custom-added-pill">⭐ Sonradan Eklendi</span>' : ''}</div>
             <div style="display:flex;align-items:center;gap:6px">
               ${errLvl > 0 ? `<span class="pill" style="background:${errSt.badgeBg};color:${errSt.badgeText}">${errSt.label}</span>` : ''}
+              <button type="button" class="arena-active-btn ${isActiveSpeakWord(cur.id) ? 'on' : ''}" onclick="event.stopPropagation();toggleActiveSpeakWord('${cur.id}')" title="Konuşurken aklıma gelsin: Aktif Cümle Pratiği listesine ekle/çıkar">${isActiveSpeakWord(cur.id) ? '💬 Aktif ✓' : '💬 Aktif'}</button>
               <button type="button" class="arena-grad-btn" onclick="event.stopPropagation();arenaGraduateWord('${cur.id}')" title="Bu kelimeyi tamamen öğrendim, havuzdan çıkar">✓ Öğrendim</button>
             </div>
           </div>
@@ -11197,6 +11464,7 @@ renderVocab = function() {
         <div class="flex-row" style="flex-wrap:wrap;gap:6px">
           <button type="button" class="btn ${vSub==='calendar'?'primary':''}" onclick="UI.vocabSubTab='calendar';render()">📅 Kelime Takvimi</button>
           <button type="button" class="btn warn" onclick="if(typeof open3DReviewArena==='function')open3DReviewArena()">🔁 Tekrar Testi (${unkTotal})</button>
+          <button type="button" class="btn" style="background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;border:none;font-weight:800" onclick="if(typeof openActiveSpeakArena==='function')openActiveSpeakArena()">💬 Aktif Pratik (${getActiveSpeakCount()})</button>
           <button type="button" class="btn ${vSub==='daily_read'?'primary':''}" onclick="UI.vocabSubTab='daily_read';render()">📖 Kelime-Okuma (${dailyDoneCnt}/${DAILY_VOCAB_PASSAGES.length})</button>
           <button type="button" class="btn ${vSub==='pdf_list'?'primary':''}" onclick="UI.vocabSubTab='pdf_list';render()">📄 Liste & PDF İndir</button>
         </div>
@@ -18194,6 +18462,577 @@ window.TOEFL_CLOUD_SYNC_KEY = "talha_toefl_2026";
 
   window.reconstructMissingProgressV71 = reconstructMissingProgressV71;
   setTimeout(() => { try { reconstructMissingProgressV71(false); } catch (e) {} }, 60);
+})();
+
+
+// ===== V82: ACTIVE SPEAKING LIST & FULL-SENTENCE GRAMMAR PRACTICE ENGINE =====
+(function initActiveSpeakV82() {
+  if (!APP_STATE.activeSpeakIds || typeof APP_STATE.activeSpeakIds !== 'object') {
+    APP_STATE.activeSpeakIds = {};
+  }
+
+  function isActiveSpeakWord(wordId) {
+    return !!(APP_STATE.activeSpeakIds && APP_STATE.activeSpeakIds[wordId]);
+  }
+  window.isActiveSpeakWord = isActiveSpeakWord;
+
+  function getActiveSpeakPool() {
+    if (!APP_STATE.activeSpeakIds || typeof APP_STATE.activeSpeakIds !== 'object') return [];
+    const all = MASTER_VOCAB.concat(Array.isArray(APP_STATE.customVocab) ? APP_STATE.customVocab : []);
+    const byId = new Map();
+    for (const item of all) {
+      if (item && item.id && !byId.has(item.id)) byId.set(item.id, item);
+    }
+    const list = [];
+    for (const id of Object.keys(APP_STATE.activeSpeakIds)) {
+      if (APP_STATE.activeSpeakIds[id] && byId.has(id)) {
+        list.push(byId.get(id));
+      }
+    }
+    list.sort((a, b) => {
+      const pa = (APP_STATE.activeSpeakIds[a.id] && APP_STATE.activeSpeakIds[a.id].passedCount) || 0;
+      const pb = (APP_STATE.activeSpeakIds[b.id] && APP_STATE.activeSpeakIds[b.id].passedCount) || 0;
+      return pa - pb || a.w.localeCompare(b.w);
+    });
+    return list;
+  }
+  window.getActiveSpeakPool = getActiveSpeakPool;
+
+  function getActiveSpeakCount() {
+    return getActiveSpeakPool().length;
+  }
+  window.getActiveSpeakCount = getActiveSpeakCount;
+
+  function toggleActiveSpeakWord(wordId) {
+    if (!wordId) return;
+    if (!APP_STATE.activeSpeakIds || typeof APP_STATE.activeSpeakIds !== 'object') {
+      APP_STATE.activeSpeakIds = {};
+    }
+    if (APP_STATE.activeSpeakIds[wordId]) {
+      delete APP_STATE.activeSpeakIds[wordId];
+      showToast('💬 Aktif Cümle Pratiği listesinden çıkarıldı');
+    } else {
+      APP_STATE.activeSpeakIds[wordId] = { addedAt: Date.now(), passedCount: 0, lastSentence: '' };
+      showToast('💬 Aktif Cümle Pratiği listesine eklendi!');
+    }
+    saveState();
+    if (ARENA_3D && ARENA_3D.open) {
+      if (ARENA_3D.mode === 'active_speak') {
+        renderActiveSpeakArenaDOM();
+      } else {
+        render3DReviewArenaDOM();
+      }
+    } else if (typeof render === 'function') {
+      render();
+    }
+  }
+  window.toggleActiveSpeakWord = toggleActiveSpeakWord;
+
+  const ACTIVE_SPEAK_UI = {
+    idx: 0,
+    checking: false,
+    draft: '',
+    feedback: null, // { ok: bool, markedHtml: string, errors: [{msg, replacements, offset, length}], engine: string }
+    anim: 'chest-open',
+  };
+
+  function openActiveSpeakArena() {
+    if (typeof clearArenaTimers === 'function') clearArenaTimers();
+    ARENA_3D.open = true;
+    ARENA_3D.mode = 'active_speak';
+    ACTIVE_SPEAK_UI.idx = 0;
+    ACTIVE_SPEAK_UI.draft = '';
+    ACTIVE_SPEAK_UI.feedback = null;
+    ACTIVE_SPEAK_UI.checking = false;
+    ACTIVE_SPEAK_UI.anim = 'chest-open';
+    if (typeof playArenaSound === 'function') playArenaSound('chest');
+    document.body.style.overflow = 'hidden';
+    renderActiveSpeakArenaDOM();
+  }
+  window.openActiveSpeakArena = openActiveSpeakArena;
+
+  function closeActiveSpeakArena() {
+    const ov = document.getElementById('review-arena-overlay');
+    if (ov) ov.classList.remove('active-speak-mode');
+    if (typeof close3DReviewArena === 'function') close3DReviewArena();
+  }
+  window.closeActiveSpeakArena = closeActiveSpeakArena;
+
+  // Patch render3DReviewArenaDOM so active_speak mode routes cleanly
+  const _origRender3DArenaV82 = (typeof render3DReviewArenaDOM === 'function') ? render3DReviewArenaDOM : null;
+  if (_origRender3DArenaV82) {
+    render3DReviewArenaDOM = function() {
+      if (ARENA_3D.open && ARENA_3D.mode === 'active_speak') {
+        renderActiveSpeakArenaDOM();
+        return;
+      }
+      const ov = document.getElementById('review-arena-overlay');
+      if (ov) ov.classList.remove('active-speak-mode');
+      return _origRender3DArenaV82.apply(this, arguments);
+    };
+  }
+
+  // Build morphological regex for target word/phrase
+  function buildTargetWordRegex(word) {
+    const clean = String(word || '').trim().toLowerCase();
+    if (!clean) return null;
+    const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // Multi-word phrase
+    if (/\s/.test(clean)) {
+      const parts = clean.split(/\s+/).map(escRe);
+      return new RegExp('\\b' + parts.join('\\s+') + '(?:s|es|ed|ing)?\\b', 'i');
+    }
+    // Common irregulars map
+    const IRREG = {
+      arise:['arose','arisen'], bear:['bore','borne'], beat:['beaten'], become:['became'],
+      begin:['began','begun'], bend:['bent'], bind:['bound'], bite:['bit','bitten'],
+      bleed:['bled'], blow:['blew','blown'], break:['broke','broken'], bring:['brought'],
+      build:['built'], burst:['burst'], buy:['bought'], catch:['caught'], choose:['chose','chosen'],
+      cling:['clung'], come:['came'], cost:['cost'], creep:['crept'], cut:['cut'], deal:['dealt'],
+      dig:['dug'], do:['did','done','does'], draw:['drew','drawn'], drink:['drank','drunk'],
+      drive:['drove','driven'], eat:['ate','eaten'], fall:['fell','fallen'], feed:['fed'],
+      feel:['felt'], fight:['fought'], find:['found'], flee:['fled'], fly:['flew','flown'],
+      forbid:['forbade','forbidden'], forget:['forgot','forgotten'], forgive:['forgave','forgiven'],
+      freeze:['froze','frozen'], get:['got','gotten'], give:['gave','given'], go:['went','gone','goes'],
+      grow:['grew','grown'], hang:['hung'], have:['had','has'], hear:['heard'], hide:['hid','hidden'],
+      hit:['hit'], hold:['held'], hurt:['hurt'], keep:['kept'], know:['knew','known'],
+      lay:['laid'], lead:['led'], leap:['leapt','leaped'], leave:['left'], lend:['lent'],
+      let:['let'], lie:['lay','lain','lying'], light:['lit'], lose:['lost'], make:['made'],
+      mean:['meant'], meet:['met'], overcome:['overcame'], overtake:['overtook','overtaken'],
+      pay:['paid'], put:['put'], quit:['quit'], read:['read'], rid:['rid'], ride:['rode','ridden'],
+      ring:['rang','rung'], rise:['rose','risen'], run:['ran'], say:['said'], see:['saw','seen'],
+      seek:['sought'], sell:['sold'], send:['sent'], set:['set'], shake:['shook','shaken'],
+      shed:['shed'], shine:['shone'], shoot:['shot'], show:['shown','showed'], shrink:['shrank','shrunk'],
+      shut:['shut'], sing:['sang','sung'], sink:['sank','sunk'], sit:['sat'], sleep:['slept'],
+      slide:['slid'], speak:['spoke','spoken'], spend:['spent'], spin:['spun'], split:['split'],
+      spread:['spread'], spring:['sprang','sprung'], stand:['stood'], steal:['stole','stolen'],
+      stick:['stuck'], sting:['stung'], strike:['struck','stricken'], strive:['strove','striven'],
+      swear:['swore','sworn'], sweep:['swept'], swim:['swam','swum'], swing:['swung'],
+      take:['took','taken'], teach:['taught'], tear:['tore','torn'], tell:['told'], think:['thought'],
+      throw:['threw','thrown'], undergo:['underwent','undergone'], understand:['understood'],
+      undertake:['undertook','undertaken'], uphold:['upheld'], wake:['woke','woken'],
+      wear:['wore','worn'], weave:['wove','woven'], weep:['wept'], win:['won'], wind:['wound'],
+      withdraw:['withdrew','withdrawn'], withhold:['withheld'], withstand:['withstood'], write:['wrote','written']
+    };
+    const forms = new Set([clean]);
+    if (IRREG[clean]) IRREG[clean].forEach(f => forms.add(f));
+    // Regular inflections
+    forms.add(clean + 's');
+    forms.add(clean + 'es');
+    forms.add(clean + 'ed');
+    forms.add(clean + 'd');
+    forms.add(clean + 'ing');
+    forms.add(clean + 'er');
+    forms.add(clean + 'est');
+    forms.add(clean + 'ly');
+    if (clean.endsWith('e') && clean.length > 2) {
+      forms.add(clean.slice(0, -1) + 'ing');
+      forms.add(clean.slice(0, -1) + 'ed');
+      forms.add(clean.slice(0, -1) + 'er');
+      forms.add(clean.slice(0, -1) + 'est');
+      forms.add(clean.slice(0, -1) + 'y');
+    }
+    if (clean.endsWith('y') && clean.length > 2) {
+      forms.add(clean.slice(0, -1) + 'ies');
+      forms.add(clean.slice(0, -1) + 'ied');
+      forms.add(clean.slice(0, -1) + 'ier');
+      forms.add(clean.slice(0, -1) + 'iest');
+      forms.add(clean.slice(0, -1) + 'ily');
+    }
+    // Doubled final consonant (e.g. rob -> robbed, robbing; tap -> tapped)
+    if (/[bcdfghjklmnpqrstvwxz]$/.test(clean) && clean.length >= 3) {
+      const last = clean[clean.length - 1];
+      forms.add(clean + last + 'ed');
+      forms.add(clean + last + 'ing');
+      forms.add(clean + last + 'er');
+    }
+    const alts = Array.from(forms).sort((a, b) => b.length - a.length).map(escRe);
+    return new RegExp('\\b(?:' + alts.join('|') + ')\\b', 'i');
+  }
+
+  function runLocalSentenceChecks(entry, text) {
+    const errors = [];
+    const trimmed = text.trim();
+    const words = trimmed.split(/\s+/).filter(Boolean);
+
+    // 1. Target word presence
+    const targetRe = buildTargetWordRegex(entry.w);
+    if (targetRe && !targetRe.test(trimmed)) {
+      errors.push({
+        msg: `Hedef kelime ("${entry.w}") veya çekimli hali cümlende geçmiyor.`,
+        offset: -1, length: 0, replacements: [entry.w]
+      });
+    }
+
+    // 2. Minimum length / real sentence
+    if (words.length < 5) {
+      errors.push({
+        msg: 'Cümle çok kısa. Anlamlı ve tam bir İngilizce cümle (en az 5 kelime) yazmalısın.',
+        offset: -1, length: 0, replacements: []
+      });
+    }
+
+    // 3. Do not copy the card's own example verbatim
+    const normUser = trimmed.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const normEx = String(entry.ex || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (normEx && normUser === normEx) {
+      errors.push({
+        msg: 'Karttaki örnek cümleyi birebir kopyaladın; kendi özgün cümleni yazmalısın.',
+        offset: -1, length: 0, replacements: []
+      });
+    }
+
+    // 4. Capitalization at start
+    if (trimmed.length > 0 && /^[a-z]/.test(trimmed)) {
+      errors.push({
+        msg: 'Cümle büyük harfle başlamalı.',
+        offset: 0, length: 1, replacements: [trimmed[0].toUpperCase()]
+      });
+    }
+
+    // 5. Ending punctuation
+    if (trimmed.length > 0 && !/[.!?]["']?$/.test(trimmed)) {
+      errors.push({
+        msg: 'Cümlenin sonuna noktalama işareti (. ! veya ?) koymalısın.',
+        offset: trimmed.length - 1, length: 1, replacements: [trimmed[trimmed.length - 1] + '.']
+      });
+    }
+
+    // 6. Standalone lowercase 'i'
+    const lowI = /\bi\b/g;
+    let m;
+    while ((m = lowI.exec(trimmed)) !== null) {
+      errors.push({
+        msg: 'İngilizcede "I" (ben) zamiri her zaman büyük harfle yazılır.',
+        offset: m.index, length: 1, replacements: ['I']
+      });
+    }
+
+    // 7. Repeated consecutive word (e.g. "the the")
+    const dupRe = /\b([a-z]{2,})\s+\1\b/gi;
+    while ((m = dupRe.exec(trimmed)) !== null) {
+      errors.push({
+        msg: `"${m[1]}" kelimesi art arda iki kez yazılmış.`,
+        offset: m.index, length: m[0].length, replacements: [m[1]]
+      });
+    }
+
+    // 8. Local grammar guardrails (offline-safe)
+    const LOCAL_RULES = [
+      { re: /\b(?:didn't|did not)\s+(went|ate|saw|came|made|took|had|was|were|gave|told|knew|thought|found|felt|left|became|began|broke|brought|built|bought|caught|chose|drew|drank|drove|fell|flew|forgot|got|grew|heard|held|kept|led|lost|meant|met|paid|ran|said|sent|slept|spoke|spent|stood|taught|understood|wore|won|wrote)\b/gi,
+        msg: '"didn\'t / did not" sonrasında fiil yalın (V1) halde kullanılmalıdır.' },
+      { re: /\b(?:doesn't|does not)\s+(has|goes|does|makes|takes|comes|sees|knows|wants|needs|says|gets|gives|uses|finds|tells|works|calls|tries|asks|feels|becomes|leaves|puts)\b/gi,
+        msg: '"doesn\'t / does not" sonrasında fiil -s takısı almaz, yalın (V1) olur.' },
+      { re: /\b(?:can|could|will|would|shall|should|may|might|must)\s+to\s+[a-z]+\b/gi,
+        msg: 'Modal fiillerden (can, will, must, should vb.) sonra "to" kullanılmaz.' },
+      { re: /\b(I\s+is|I\s+are|he\s+are|she\s+are|it\s+are|they\s+is|we\s+is|you\s+is|they\s+was|we\s+was|you\s+was)\b/gi,
+        msg: 'Özne-yüklem uyumu hatası var (am/is/are veya was/were uyumunu düzelt).' },
+      { re: /\b(informations|advices|equipments|furnitures|evidences|knowledges|homeworks|luggages|baggages)\b/gi,
+        msg: 'Sayılamayan isim (uncountable noun) çoğul "-s" takısı almaz.' },
+      { re: /\b(more\s+better|more\s+worse|more\s+easier|more\s+faster|more\s+bigger|most\s+best|most\s+worst)\b/gi,
+        msg: 'Çift karşılaştırma/üstünlük hatası (ör. "more better" değil, "better").' },
+      { re: /\ba\s+(?!(?:uni[a-z]+|use[a-z]*|euro[a-z]*|one\b|once\b|uk\b))[aeiou][a-z]+\b/gi,
+        msg: 'Sesli okunuşla başlayan kelimeden önce "a" yerine "an" kullanılmalıdır.' },
+      { re: /\ban\s+(?!(?:hour|honest|honor|honour|heir|herb|mba|fbi|ngo|html|x-ray))[bcdfghjklmnpqrstvwxyz][a-z]+\b/gi,
+        msg: 'Sessiz okunuşla başlayan kelimeden önce "an" yerine "a" kullanılmalıdır.' }
+    ];
+    for (const rule of LOCAL_RULES) {
+      while ((m = rule.re.exec(trimmed)) !== null) {
+        errors.push({ msg: rule.msg, offset: m.index, length: m[0].length, replacements: [] });
+      }
+    }
+
+    return errors;
+  }
+
+  function translateLTMessage(match) {
+    const cat = (match.rule && match.rule.category && match.rule.category.id) || '';
+    const issue = (match.rule && match.rule.issueType) || '';
+    const raw = match.message || 'Dil bilgisi veya yazım hatası.';
+    const prefix =
+      issue === 'misspelling' || cat === 'TYPOS' ? 'Yazım hatası: ' :
+      cat === 'GRAMMAR' ? 'Dil bilgisi hatası: ' :
+      cat === 'PUNCTUATION' ? 'Noktalama hatası: ' :
+      cat === 'CASING' ? 'Büyük/küçük harf hatası: ' :
+      cat === 'CONFUSED_WORDS' ? 'Yanlış kelime seçimi: ' :
+      cat === 'STYLE' || cat === 'REDUNDANCY' ? 'Anlatım / kullanım hatası: ' :
+      'Cümle hatası: ';
+    return prefix + raw;
+  }
+
+  function buildMarkedSentenceHtml(text, errors) {
+    const spans = errors
+      .filter(e => typeof e.offset === 'number' && e.offset >= 0 && e.length > 0 && e.offset < text.length)
+      .sort((a, b) => a.offset - b.offset);
+    if (!spans.length) return esc(text);
+    let out = '';
+    let cursor = 0;
+    for (const sp of spans) {
+      if (sp.offset < cursor) continue;
+      const end = Math.min(text.length, sp.offset + sp.length);
+      out += esc(text.slice(cursor, sp.offset));
+      out += `<mark class="as-err-mark">${esc(text.slice(sp.offset, end))}</mark>`;
+      cursor = end;
+    }
+    out += esc(text.slice(cursor));
+    return out;
+  }
+
+  async function submitActiveSentence() {
+    if (ACTIVE_SPEAK_UI.checking) return;
+    const pool = getActiveSpeakPool();
+    if (!pool.length) return;
+    if (ACTIVE_SPEAK_UI.idx >= pool.length) ACTIVE_SPEAK_UI.idx = 0;
+    const cur = pool[ACTIVE_SPEAK_UI.idx];
+    const ta = document.getElementById('as-sentence-input');
+    const text = (ta ? ta.value : ACTIVE_SPEAK_UI.draft).trim();
+    ACTIVE_SPEAK_UI.draft = text;
+
+    if (!text) {
+      showToast('Önce İngilizce bir örnek cümle yaz!');
+      if (ta) ta.focus();
+      return;
+    }
+
+    ACTIVE_SPEAK_UI.checking = true;
+    ACTIVE_SPEAK_UI.feedback = null;
+    renderActiveSpeakArenaDOM();
+
+    const localErrors = runLocalSentenceChecks(cur, text);
+    let ltErrors = [];
+    let engineLabel = 'Tam Cümle Denetimi (LanguageTool + Yerel Motor)';
+
+    try {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 5500);
+      const body = new URLSearchParams({ text: text, language: 'en-US', level: 'picky' });
+      const resp = await fetch('https://api.languagetool.org/v2/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString(),
+        signal: ctrl.signal
+      });
+      clearTimeout(tid);
+      if (resp.ok) {
+        const data = await resp.json();
+        const matches = Array.isArray(data.matches) ? data.matches : [];
+        for (const m of matches) {
+          // Skip purely whitespace-only nitpicks if user has no real error, keep all grammar/spelling/style/punctuation
+          const rid = (m.rule && m.rule.id) || '';
+          if (rid === 'WHITESPACE_RULE' && !/\s{2,}/.test(text)) continue;
+          const repls = (m.replacements || []).slice(0, 3).map(r => r.value).filter(Boolean);
+          ltErrors.push({
+            msg: translateLTMessage(m),
+            offset: m.offset,
+            length: m.length,
+            replacements: repls
+          });
+        }
+      } else {
+        engineLabel = 'Yerel Dil Bilgisi Motoru (Çevrimdışı Yedek)';
+      }
+    } catch (err) {
+      engineLabel = 'Yerel Dil Bilgisi Motoru (Çevrimdışı Yedek)';
+    }
+
+    // Merge errors without duplicating exact same span
+    const merged = [];
+    const seenSpan = new Set();
+    for (const e of localErrors.concat(ltErrors)) {
+      const key = e.offset >= 0 ? `${e.offset}:${e.length}` : e.msg;
+      if (seenSpan.has(key)) continue;
+      seenSpan.add(key);
+      merged.push(e);
+    }
+
+    ACTIVE_SPEAK_UI.checking = false;
+
+    if (merged.length > 0) {
+      ACTIVE_SPEAK_UI.feedback = {
+        ok: false,
+        markedHtml: buildMarkedSentenceHtml(text, merged),
+        errors: merged,
+        engine: engineLabel
+      };
+      if (typeof playArenaSound === 'function') playArenaSound('wrong');
+      ACTIVE_SPEAK_UI.anim = '';
+      renderActiveSpeakArenaDOM();
+      const cardEl = document.getElementById('arena-front-card');
+      if (cardEl) {
+        cardEl.classList.remove('arena-state-bad');
+        void cardEl.offsetWidth;
+        cardEl.classList.add('arena-state-bad');
+      }
+      return;
+    }
+
+    // PASSED! 100% clean sentence using target word!
+    if (!APP_STATE.activeSpeakIds[cur.id]) {
+      APP_STATE.activeSpeakIds[cur.id] = { addedAt: Date.now(), passedCount: 0, lastSentence: '' };
+    }
+    APP_STATE.activeSpeakIds[cur.id].passedCount = (APP_STATE.activeSpeakIds[cur.id].passedCount || 0) + 1;
+    APP_STATE.activeSpeakIds[cur.id].lastSentence = text;
+    APP_STATE.activeSpeakIds[cur.id].lastPassedAt = Date.now();
+    saveState();
+
+    ACTIVE_SPEAK_UI.feedback = {
+      ok: true,
+      markedHtml: esc(text),
+      errors: [],
+      engine: engineLabel
+    };
+    if (typeof playArenaSound === 'function') playArenaSound('correct');
+    renderActiveSpeakArenaDOM();
+    const cardEl = document.getElementById('arena-front-card');
+    if (cardEl) cardEl.classList.add('arena-state-ok');
+
+    setTimeout(() => {
+      if (!ARENA_3D.open || ARENA_3D.mode !== 'active_speak') return;
+      const c2 = document.getElementById('arena-front-card');
+      if (c2) c2.classList.add('arena-toss-right');
+      setTimeout(() => {
+        if (!ARENA_3D.open || ARENA_3D.mode !== 'active_speak') return;
+        const newPool = getActiveSpeakPool();
+        ACTIVE_SPEAK_UI.idx = newPool.length ? ((ACTIVE_SPEAK_UI.idx + 1) % newPool.length) : 0;
+        ACTIVE_SPEAK_UI.draft = '';
+        ACTIVE_SPEAK_UI.feedback = null;
+        ACTIVE_SPEAK_UI.anim = 'card-rise';
+        renderActiveSpeakArenaDOM();
+      }, 330);
+    }, 950);
+  }
+  window.submitActiveSentence = submitActiveSentence;
+
+  window.applyActiveSuggestion = function(offset, length, repl) {
+    const ta = document.getElementById('as-sentence-input');
+    const curVal = ta ? ta.value : ACTIVE_SPEAK_UI.draft;
+    if (offset >= 0 && length > 0 && offset <= curVal.length) {
+      const next = curVal.slice(0, offset) + repl + curVal.slice(offset + length);
+      ACTIVE_SPEAK_UI.draft = next;
+      if (ta) { ta.value = next; ta.focus(); }
+    }
+  };
+
+  function renderActiveSpeakArenaDOM() {
+    if (!ARENA_3D.open || ARENA_3D.mode !== 'active_speak') return;
+    let overlay = document.getElementById('review-arena-overlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'review-arena-overlay';
+      overlay.className = 'arena-backdrop';
+      document.body.appendChild(overlay);
+    }
+    overlay.classList.add('active-speak-mode');
+
+    const pool = getActiveSpeakPool();
+    if (!pool.length) {
+      overlay.innerHTML = `
+        <div class="arena-hud">
+          <span class="arena-pill">💬 Aktif Cümle Pratiği</span>
+          <button type="button" class="arena-close-btn" onclick="closeActiveSpeakArena()">✕ Çık</button>
+        </div>
+        <div class="arena-stage">
+          <div class="arena-card arena-chest-open" style="text-align:center;padding:28px 20px">
+            <div style="font-size:40px;margin-bottom:8px">💬</div>
+            <h3 style="margin:0 0 8px;color:#f8fafc">Aktif Konuşma Listen Henüz Boş</h3>
+            <p class="small" style="color:#94a3b8;margin:0 0 16px">Tekrar Testi veya Kelime Kartlarındaki <strong>💬 Aktif</strong> butonuna basarak konuşurken aklına gelmesini istediğin kelimeleri buraya ekle. Her kelimeyi geçmek için doğru bir İngilizce cümle yazacaksın.</p>
+            <button type="button" class="btn warn" onclick="open3DReviewArena()">🔁 Tekrar Testine Geç</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (ACTIVE_SPEAK_UI.idx >= pool.length) ACTIVE_SPEAK_UI.idx = 0;
+    const cur = pool[ACTIVE_SPEAK_UI.idx];
+    const meta = (APP_STATE.activeSpeakIds && APP_STATE.activeSpeakIds[cur.id]) || {};
+    const pct = Math.round(((ACTIVE_SPEAK_UI.idx + 1) / pool.length) * 100);
+    const enterClass = ACTIVE_SPEAK_UI.anim === 'chest-open' ? 'arena-chest-open' : (ACTIVE_SPEAK_UI.anim === 'card-rise' ? 'arena-card-rise' : '');
+    const visualHtml = (typeof renderArenaVisualSlot === 'function') ? renderArenaVisualSlot(cur, true) : '';
+
+    let fbHtml = '';
+    if (ACTIVE_SPEAK_UI.feedback) {
+      const fb = ACTIVE_SPEAK_UI.feedback;
+      if (fb.ok) {
+        fbHtml = `<div class="as-feedback-box ok"><strong>✅ Harika! Cümlen hem anlam hem dil bilgisi açısından kusursuz.</strong><div style="margin-top:3px;font-size:11px;opacity:.88">Sonraki kelimeye geçiliyor...</div></div>`;
+      } else {
+        const itemsHtml = fb.errors.map(e => {
+          const chips = (e.replacements || []).map(r =>
+            `<span class="as-sugg-chip" onclick="applyActiveSuggestion(${e.offset},${e.length},${esc(JSON.stringify(r))})">${esc(r)}</span>`
+          ).join('');
+          return `<li>${esc(e.msg)}${chips ? `<div style="margin-top:2px">Öneri: ${chips}</div>` : ''}</li>`;
+        }).join('');
+        fbHtml = `
+          <div class="as-feedback-box bad">
+            <div class="as-marked-sent">${fb.markedHtml}</div>
+            <ul class="as-err-list">${itemsHtml}</ul>
+            <div style="margin-top:4px;font-size:10.5px;opacity:.75">${esc(fb.engine)} • Düzeltip tekrar gönder.</div>
+          </div>
+        `;
+      }
+    }
+
+    overlay.innerHTML = `
+      <div class="arena-hud">
+        <div class="arena-hud-left">
+          <span class="arena-pill" style="border-color:rgba(56,189,248,0.55);color:#7dd3fc">💬 Aktif ${ACTIVE_SPEAK_UI.idx + 1} / ${pool.length}</span>
+          ${meta.passedCount ? `<span class="arena-pill streak">✓ ${meta.passedCount} kez geçildi</span>` : ''}
+        </div>
+        <div class="arena-hud-right">
+          <button type="button" class="arena-icon-btn" onclick="toggleActiveSpeakWord('${cur.id}')" title="Bu kelimeyi Aktif listeden çıkar">🗑️ Çıkar</button>
+          <button type="button" class="arena-close-btn" onclick="closeActiveSpeakArena()">✕ Çık</button>
+        </div>
+      </div>
+
+      <div class="arena-prog-track"><div class="arena-prog-fill" style="width:${pct}%"></div></div>
+
+      <div class="arena-stage">
+        <div class="arena-glow ${ACTIVE_SPEAK_UI.feedback ? (ACTIVE_SPEAK_UI.feedback.ok ? 'ok' : 'bad') : ''}"></div>
+        <div class="arena-deck-wrap">
+          <div class="arena-deck-back arena-deck-back-2"></div>
+          <div class="arena-deck-back arena-deck-back-1"></div>
+
+          <div id="arena-front-card" class="arena-card ${enterClass}">
+            <div class="arena-card-top">
+              <span class="arena-meta-tag">💬 Aktif Cümle Pratiği • ${esc(cur.pos || 'academic')}</span>
+              <button type="button" class="arena-speak-btn" onclick="speakWord(${esc(JSON.stringify(cur.w))})">🔊 Dinle</button>
+            </div>
+
+            <div class="arena-word-block">
+              <div class="arena-word-text">${esc(cur.w)}</div>
+            </div>
+
+            ${visualHtml}
+
+            <div class="as-meaning-row">
+              <strong>${esc(cur.tr || '')}</strong>
+              ${cur.enDef ? `<div style="font-size:11.5px;color:#94a3b8;margin-top:2px">${esc(cur.enDef)}</div>` : ''}
+            </div>
+
+            <textarea id="as-sentence-input" class="as-textarea" placeholder="«${esc(cur.w)}» kelimesini kullanarak tam ve doğru bir İngilizce cümle yaz..." oninput="window._asUpdateDraft(this.value)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();submitActiveSentence();}">${esc(ACTIVE_SPEAK_UI.draft)}</textarea>
+
+            <div class="as-actions">
+              <button type="button" class="as-check-btn" onclick="submitActiveSentence()" ${ACTIVE_SPEAK_UI.checking ? 'disabled' : ''}>
+                ${ACTIVE_SPEAK_UI.checking ? '⏳ Cümle Denetleniyor...' : '✅ Cümleyi Kontrol Et & Geç'}
+              </button>
+            </div>
+
+            ${fbHtml}
+            <div class="arena-foot-hint">Enter: Kontrol Et • Kelimeyi geçmek için cümlenin tamamı hatasız olmalı</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    ACTIVE_SPEAK_UI.anim = '';
+    const ta = document.getElementById('as-sentence-input');
+    if (ta && !ACTIVE_SPEAK_UI.checking) {
+      ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+    }
+  }
+  window.renderActiveSpeakArenaDOM = renderActiveSpeakArenaDOM;
+  window._asUpdateDraft = function(v) { ACTIVE_SPEAK_UI.draft = v; };
 })();
 
 </script>
