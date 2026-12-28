@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toefl-2026-studio-v90-live-score-engine';
+const CACHE_NAME = 'toefl-2026-studio-v91-live-score-engine';
 const ASSETS = ['./', './index.html', './manifest.json', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -32,7 +32,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   e.respondWith(
-    fetch(e.request).then((resp) => {
+    fetch(e.request, { cache: 'no-store' }).then((resp) => {
       if (resp && resp.status === 200) {
         const copy = resp.clone();
         caches.open(CACHE_NAME).then((c) => c.put(e.request, copy));

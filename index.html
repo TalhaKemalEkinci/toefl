@@ -18679,6 +18679,7 @@ window.TOEFL_CLOUD_SYNC_KEY = "talha_toefl_2026";
         const m = mergeRemoteIntoLocal(remote);
         if (m.localChanged) {
           CLOUD_SYNC.applyingRemote = true;
+          try { if (typeof syncAllErrorStatsV90 === 'function') syncAllErrorStatsV90(true); } catch (e) {}
           try { localStorage.setItem(LS_KEY, JSON.stringify(APP_STATE)); } catch (e) {}
           CLOUD_SYNC.applyingRemote = false;
           if (typeof render === 'function') render();
@@ -22542,7 +22543,7 @@ window.TOEFL_CLOUD_SYNC_KEY = "talha_toefl_2026";
       <div class="card" style="background:linear-gradient(135deg,#1e1b4b 0%,#312e81 100%);color:#fff;border:0">
         <div class="flex-between" style="flex-wrap:wrap;gap:14px">
           <div>
-            <div class="small" style="color:#c7d2fe;font-weight:700;letter-spacing:.04em">CANLI TOEFL iBT 2026 BANDI • ${scopeLabel}</div>
+            <div class="small" style="color:#c7d2fe;font-weight:700;letter-spacing:.04em">CANLI TOEFL iBT 2026 BANDI (v91) • ${scopeLabel}</div>
             <div style="font-size:40px;font-weight:800;margin:4px 0;display:flex;align-items:baseline;flex-wrap:wrap;gap:10px">
               <span>${ov.overall.toFixed(1)} <span style="font-size:20px;color:#a5b4fc">/ 6.0</span></span>
               <span style="font-size:15px;font-weight:800;background:rgba(52,211,153,.2);color:#6ee7b7;padding:4px 10px;border-radius:999px">≈ ${ov.toefl120} / 120 (${ov.toefl120Range}) • CEFR ${ov.cefr}</span>
@@ -22689,9 +22690,10 @@ window.TOEFL_CLOUD_SYNC_KEY = "talha_toefl_2026";
     window.render = _wrappedRenderV90;
   }
 
-  // Auto-sync once on startup (silent) and update header badges immediately
+  // Auto-sync once on startup (silent), update header badges, and re-render initial view with v91 live engine!
   try { syncAllErrorStatsV90(true); } catch (e) {}
   try { updateLiveHeaderBadges(); } catch (e) {}
+  try { if (typeof render === 'function') render(); } catch (e) {}
 })();
 
 </script>
