@@ -1218,9 +1218,9 @@ body.dark-mode .vocab-card.custom-yellow-card {
       </div>
       <div class="header-right">
         <div class="badges">
-          <span class="badge">Mevcut: 4.0/6</span>
-          <span class="badge ok">R 5.0 • S 4.5</span>
-          <span class="badge bad">Odak: W 2.5 • L 3.5</span>
+          <span id="hdr-live-overall" class="badge" style="cursor:pointer" onclick="switchTab('stats')">Canlı: 4.0/6</span>
+          <span id="hdr-live-rl" class="badge ok" style="cursor:pointer" onclick="switchTab('stats')">R 5.0 • L 3.5</span>
+          <span id="hdr-live-ws" class="badge bad" style="cursor:pointer" onclick="switchTab('stats')">W 2.5 • S 4.5</span>
           <span class="badge primary">Hedef: 5.5/6</span>
           <button id="theme-toggle-btn" class="btn sm" onclick="toggleTheme()">☀️ Açık Mod</button>
         </div>
@@ -22106,6 +22106,592 @@ window.TOEFL_CLOUD_SYNC_KEY = "talha_toefl_2026";
       return out;
     };
   }
+})();
+
+
+// ===== V90: LIVE TOEFL 2026 SCORE ENGINE, ERROR SYNC & INTERACTIVE SIMULATOR =====
+(function initV90LiveScoreEngine() {
+  if (typeof UI !== 'undefined') {
+    if (!UI.scoreScope) UI.scoreScope = 'live'; // 'live' (recent-weighted), 'recent' (7d), 'all'
+    if (!UI.simBands) UI.simBands = null;
+  }
+
+  function _isoDaysAgo(days) {
+    const d = new Date();
+    d.setDate(d.getDate() - days);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function _normBand6(val, scale) {
+    if (typeof val !== 'number' || isNaN(val)) return null;
+    const v = (scale === 6 || val > 5.0) ? val : (val <= 5.0 ? Math.min(6.0, 1.0 + val) : val);
+    return Math.max(1.0, Math.min(6.0, Math.round(v * 2) / 2));
+  }
+
+  // Exact ETS 2026 Table-Aligned Error Rate -> 1.0-6.0 Band
+  window.errorRateToBand = function(errPct) {
+    const e = Math.max(0, Math.min(100, Number(errPct) || 0));
+    if (e <= 8) return 6.0;
+    if (e <= 18) return 5.5;
+    if (e <= 27) return 5.0;
+    if (e <= 36) return 4.5;
+    if (e <= 46) return 4.0;
+    if (e <= 58) return 3.5;
+    if (e <= 70) return 3.0;
+    if (e <= 82) return 2.5;
+    if (e <= 92) return 2.0;
+    if (e <= 97) return 1.5;
+    return 1.0;
+  };
+
+  window.band6ToToefl120 = function(band6) {
+    const b = Math.max(1.0, Math.min(6.0, Math.round((Number(band6) || 1.0) * 2) / 2));
+    const map = {
+      '6.0': { score: 118, range: '115–120', cefr: 'C2' },
+      '5.5': { score: 110, range: '107–114', cefr: 'C1+' },
+      '5.0': { score: 100, range: '95–106',  cefr: 'C1' },
+      '4.5': { score: 90,  range: '86–94',   cefr: 'B2+' },
+      '4.0': { score: 78,  range: '72–85',   cefr: 'B2' },
+      '3.5': { score: 64,  range: '57–71',   cefr: 'B1+' },
+      '3.0': { score: 49,  range: '42–56',   cefr: 'B1' },
+      '2.5': { score: 36,  range: '30–41',   cefr: 'A2+' },
+      '2.0': { score: 25,  range: '20–29',   cefr: 'A2' },
+      '1.5': { score: 16,  range: '12–19',   cefr: 'A1+' },
+      '1.0': { score: 8,   range: '0–11',    cefr: 'A1' }
+    };
+    return map[b.toFixed(1)] || { score: 78, range: '72–85', cefr: 'B2' };
+  };
+
+  // Upgraded logPerf: updates rubric scores in-place for writing/speaking so revisions count immediately!
+  window.logPerf = function(mod, ok, key = null, explicitBand = null) {
+    if (!Array.isArray(APP_STATE.perfLog)) APP_STATE.perfLog = [];
+    const today = (typeof todayIso === 'function') ? todayIso() : (typeof todayStr === 'function' ? todayStr() : new Date().toISOString().slice(0, 10));
+    const entry = { date: today, mod, ok: !!ok, band: explicitBand, ts: Date.now() };
+    if (typeof explicitBand === 'number') entry.scale = 6;
+    if (key) {
+      entry.key = key;
+      if (mod === 'writing' || mod === 'speaking') {
+        // Replace previous entry for the same prompt/recording so improvements immediately update live band
+        const idx = APP_STATE.perfLog.findIndex(e => e && e.mod === mod && e.key === key);
+        if (idx >= 0) {
+          APP_STATE.perfLog[idx] = entry;
+        } else {
+          APP_STATE.perfLog.push(entry);
+        }
+      } else {
+        // First-attempt lock per (key, date) for objective quizzes so same-day re-clicks don't fake 100%
+        const exists = APP_STATE.perfLog.some(e => e && e.key === key && e.date === today);
+        if (exists) return;
+        APP_STATE.perfLog.push(entry);
+      }
+    } else {
+      APP_STATE.perfLog.push(entry);
+    }
+    saveState();
+  };
+
+  // Reconcile & deduplicate perfLog with actual APP_STATE objects (writingEvals, speakingRecords, basAttempts)
+  window.syncAllErrorStatsV90 = function(silent) {
+    if (!Array.isArray(APP_STATE.perfLog)) APP_STATE.perfLog = [];
+    const today = (typeof todayIso === 'function') ? todayIso() : new Date().toISOString().slice(0, 10);
+    let fixedCount = 0;
+
+    // 1) Clean malformed rows & deduplicate rubric rows (keep latest per mod+key for writing/speaking)
+    const clean = [];
+    const rubricLatest = new Map();
+    const objSeen = new Set();
+
+    APP_STATE.perfLog.forEach(r => {
+      if (!r || !r.mod) { fixedCount++; return; }
+      const d = String(r.date || today).slice(0, 10);
+      const row = Object.assign({}, r, { date: d });
+      if ((row.mod === 'writing' || row.mod === 'speaking') && row.key) {
+        const mk = row.mod + '|' + row.key;
+        const prev = rubricLatest.get(mk);
+        if (!prev || d >= prev.date) {
+          if (prev) fixedCount++;
+          rubricLatest.set(mk, row);
+        } else {
+          fixedCount++;
+        }
+      } else {
+        const okKey = row.key ? `${row.mod}|${row.key}|${d}` : null;
+        if (okKey && objSeen.has(okKey)) { fixedCount++; return; }
+        if (okKey) objSeen.add(okKey);
+        clean.push(row);
+      }
+    });
+
+    // 2) Sync APP_STATE.writingEvals & writingDone into rubricLatest if newer/missing
+    const wEvals = (APP_STATE.writingEvals && typeof APP_STATE.writingEvals === 'object') ? APP_STATE.writingEvals : {};
+    Object.keys(wEvals).forEach(pid => {
+      const ev = wEvals[pid];
+      if (!ev || typeof ev !== 'object') return;
+      const b6 = typeof ev.band6 === 'number' ? ev.band6 : (typeof ev.band === 'number' ? _normBand6(ev.band, ev.scale || 6) : (typeof ev.score === 'number' ? _normBand6(ev.score, ev.scale) : null));
+      if (b6 === null) return;
+      const key = pid.startsWith('shadow') ? ('wr_sh_' + pid) : ('wr_' + pid);
+      const mk = 'writing|' + key;
+      const evDate = String(ev.date || (APP_STATE.writingDone && APP_STATE.writingDone[pid] && APP_STATE.writingDone[pid].date) || today).slice(0, 10);
+      const prev = rubricLatest.get(mk);
+      if (!prev || prev.band !== b6 || evDate > prev.date) {
+        rubricLatest.set(mk, { date: evDate, mod: 'writing', ok: b6 >= 5.0, band: b6, scale: 6, key });
+        fixedCount++;
+      }
+    });
+
+    // 3) Sync APP_STATE.speakingRecords into rubricLatest if missing
+    const spkRecs = (APP_STATE.speakingRecords && typeof APP_STATE.speakingRecords === 'object') ? APP_STATE.speakingRecords : {};
+    Object.keys(spkRecs).forEach(rid => {
+      const rec = spkRecs[rid];
+      if (!rec || typeof rec !== 'object') return;
+      const rawScore = typeof rec.band === 'number' ? rec.band : (typeof rec.score === 'number' ? rec.score : null);
+      if (rawScore === null) return;
+      const b6 = _normBand6(rawScore, rec.scale || 6);
+      const key = 'spk_rec_' + rid;
+      const mk = 'speaking|' + key;
+      if (!rubricLatest.has(mk)) {
+        rubricLatest.set(mk, { date: String(rec.date || today).slice(0, 10), mod: 'speaking', ok: b6 >= 4.5, band: b6, scale: 6, key });
+        fixedCount++;
+      }
+    });
+
+    // 4) Sync APP_STATE.basAttempts into objective logs if missing completely
+    const basAtt = (APP_STATE.basAttempts && typeof APP_STATE.basAttempts === 'object') ? APP_STATE.basAttempts : {};
+    const existingBasKeys = new Set(clean.filter(r => r.mod === 'bas' && r.key).map(r => String(r.key).replace(/^bas_/, '')));
+    Object.keys(basAtt).forEach(bid => {
+      if (existingBasKeys.has(bid)) return;
+      const a = basAtt[bid];
+      if (!a || typeof a !== 'object') return;
+      const ok = !!(a.firstOk !== undefined ? a.firstOk : a.ok);
+      clean.push({ date: String(a.date || today).slice(0, 10), mod: 'bas', ok, band: null, key: 'bas_' + bid });
+      fixedCount++;
+    });
+
+    rubricLatest.forEach(v => clean.push(v));
+    clean.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    APP_STATE.perfLog = clean;
+    saveState();
+
+    if (!silent) {
+      const ov = getOverallLiveBand();
+      showToast(`✅ Hata istatistikleri güncellendi (${fixedCount} kayıt senkronize) • Canlı Band: ${ov.overall.toFixed(1)}/6.0`);
+      if (typeof render === 'function') render();
+    }
+    return fixedCount;
+  };
+
+  // Scope-aware Module Stats: 'live' (recent 7d / last 30 weighted 70% + all-time 30%), 'recent' (7d), 'all'
+  window.getModuleStats = function(mod, scope) {
+    const useScope = scope || (typeof UI !== 'undefined' && UI.scoreScope) || 'live';
+    const allRows = (APP_STATE.perfLog || []).filter(e => e && e.mod === mod);
+    const cutoff7 = _isoDaysAgo(7);
+    let recentRows = allRows.filter(e => String(e.date || '') >= cutoff7);
+    if (recentRows.length < 5 && allRows.length > 0) {
+      recentRows = allRows.slice(-Math.min(25, allRows.length));
+    }
+
+    const calcObj = (rows) => {
+      const total = rows.length;
+      const wrong = rows.filter(e => !e.ok).length;
+      const correct = total - wrong;
+      const errPct = total > 0 ? (wrong / total) * 100 : 0;
+      return { total, correct, wrong, errPct };
+    };
+
+    const allS = calcObj(allRows);
+    const recS = calcObj(recentRows);
+    const activeRows = useScope === 'recent' ? (recentRows.length ? recentRows : allRows) : allRows;
+
+    // Rubric modules (writing / speaking): deduplicate to latest per key
+    const bandRows = activeRows.filter(e => typeof e.band === 'number');
+    let liveBand = null;
+    let effectiveErrPct = allS.errPct;
+
+    if (bandRows.length > 0 && (mod === 'writing' || mod === 'speaking')) {
+      const avg6 = bandRows.reduce((s, r) => s + (r.scale === 6 ? r.band : Math.min(6.0, 1.0 + r.band)), 0) / bandRows.length;
+      liveBand = Math.max(1.0, Math.min(6.0, Math.round(avg6 * 2) / 2));
+      effectiveErrPct = activeRows.length > 0 ? (activeRows.filter(e => !e.ok).length / activeRows.length) * 100 : 0;
+    } else if (allS.total > 0) {
+      if (useScope === 'recent') {
+        effectiveErrPct = recS.total > 0 ? recS.errPct : allS.errPct;
+      } else if (useScope === 'live' && recS.total >= 5 && allS.total > recS.total) {
+        effectiveErrPct = (recS.errPct * 0.70) + (allS.errPct * 0.30);
+      } else {
+        effectiveErrPct = allS.errPct;
+      }
+      liveBand = errorRateToBand(effectiveErrPct);
+    }
+
+    return {
+      total: useScope === 'recent' ? recS.total : allS.total,
+      correct: useScope === 'recent' ? recS.correct : allS.correct,
+      wrong: useScope === 'recent' ? recS.wrong : allS.wrong,
+      errPct: effectiveErrPct,
+      allErrPct: allS.errPct,
+      recentErrPct: recS.errPct,
+      recentTotal: recS.total,
+      trendDelta: (recS.total >= 5 && allS.total > recS.total) ? (recS.errPct - allS.errPct) : 0,
+      liveBand
+    };
+  };
+
+  window.getOverallLiveBand = function(scope) {
+    const useScope = scope || (typeof UI !== 'undefined' && UI.scoreScope) || 'live';
+    const rSt = getModuleStats('reading', useScope);
+    const lSt = getModuleStats('listening', useScope);
+    const basSt = getModuleStats('bas', useScope);
+    const allW = (APP_STATE.perfLog || []).filter(e => e && e.mod === 'writing');
+    const allS = (APP_STATE.perfLog || []).filter(e => e && e.mod === 'speaking');
+    const cutoff7 = _isoDaysAgo(7);
+    const wAllRows = (useScope === 'recent' && allW.some(e => String(e.date || '') >= cutoff7))
+      ? allW.filter(e => String(e.date || '') >= cutoff7) : allW;
+    const sAllRows = (useScope === 'recent' && allS.some(e => String(e.date || '') >= cutoff7))
+      ? allS.filter(e => String(e.date || '') >= cutoff7) : allS;
+
+    // 1) READING UMBRELLA
+    const rBand = rSt.liveBand !== null ? rSt.liveBand : 5.0;
+
+    // 2) LISTENING UMBRELLA
+    const lBand = lSt.liveBand !== null ? lSt.liveBand : 3.5;
+
+    // 3) WRITING UMBRELLA: BAS (30%) + Write an Email (35%) + Academic Discussion (35%)
+    const labTotal = (typeof BAS_PATTERNS !== 'undefined' && Array.isArray(BAS_PATTERNS)) ? BAS_PATTERNS.length : 8;
+    const labMasteryMap = (APP_STATE.basLabMastery && typeof APP_STATE.basLabMastery === 'object') ? APP_STATE.basLabMastery : {};
+    const basLabMastered = Object.values(labMasteryMap).filter(m => m && m.mastered).length;
+    const basLabSolved = Object.values(labMasteryMap).reduce((sum, m) => sum + ((m && m.solvedCount) || 0), 0);
+
+    // Realistic BAS band: directly from BAS error rate (+0.25 max mastery calibration, no artificial 40% inflation)
+    let effectiveBasRaw = null;
+    if (basSt.liveBand !== null) {
+      const labBonus = labTotal > 0 ? (basLabMastered / labTotal) * 0.25 : 0;
+      effectiveBasRaw = Math.min(6.0, basSt.liveBand + labBonus);
+    } else if (basLabMastered > 0) {
+      effectiveBasRaw = Math.min(6.0, 2.0 + (basLabMastered / Math.max(1, labTotal)) * 3.5);
+    }
+    const effectiveBasBand = effectiveBasRaw !== null ? Math.max(1.0, Math.min(6.0, Math.round(effectiveBasRaw * 2) / 2)) : null;
+
+    const emailRows = wAllRows.filter(e => /em|email/i.test(String(e.key || '')));
+    const discRows = wAllRows.filter(e => /ds|disc/i.test(String(e.key || '')));
+    const emailSt = calcRubricSubsetStats(emailRows);
+    const discSt = calcRubricSubsetStats(discRows);
+    const wFallbackSt = calcRubricSubsetStats(wAllRows);
+
+    const wParts = [];
+    if (effectiveBasRaw !== null) wParts.push({ w: 0.30, v: effectiveBasRaw });
+    if (emailSt.rawAvg !== null) wParts.push({ w: 0.35, v: emailSt.rawAvg });
+    if (discSt.rawAvg !== null) wParts.push({ w: 0.35, v: discSt.rawAvg });
+
+    let wBand = 2.5;
+    let wMeasured = false;
+    if (wParts.length > 0) {
+      const wSum = wParts.reduce((a, p) => a + p.w, 0);
+      const wVal = wParts.reduce((a, p) => a + (p.v * p.w), 0) / wSum;
+      wBand = Math.max(1.0, Math.min(6.0, Math.round(wVal * 2) / 2));
+      wMeasured = true;
+    } else if (wFallbackSt.liveBand !== null) {
+      wBand = wFallbackSt.liveBand;
+      wMeasured = true;
+    }
+
+    // 4) SPEAKING UMBRELLA: Listen & Repeat (45%) + Take an Interview (55%)
+    const _intIdSet = new Set();
+    if (typeof SPEAKING_INTERVIEW_SETS !== 'undefined' && Array.isArray(SPEAKING_INTERVIEW_SETS)) {
+      SPEAKING_INTERVIEW_SETS.forEach(s => (s.qs || []).forEach(q => { if (q && q.id) _intIdSet.add(String(q.id)); }));
+    }
+    const classifySpkRow = (e) => {
+      const k = String(e.key || '');
+      const rawId = k.replace(/^spk_rec_/, '');
+      const rec = (APP_STATE.speakingRecords && APP_STATE.speakingRecords[rawId]) || null;
+      if (rec && rec.mode) {
+        if (/repeat|lr/i.test(rec.mode)) return 'lr';
+        if (/int|interview/i.test(rec.mode)) return 'interview';
+      }
+      if (_intIdSet.has(rawId)) return 'interview';
+      if (/(^|_)lr(_|$)|repeat/i.test(k)) return 'lr';
+      if (/int|iv|interview|_q\d+$/i.test(k)) return 'interview';
+      if (k.startsWith('spk_rec_')) return 'interview';
+      return 'other';
+    };
+    const lrRows = sAllRows.filter(e => classifySpkRow(e) === 'lr');
+    const intRows = sAllRows.filter(e => classifySpkRow(e) === 'interview');
+    const lrSt = calcRubricSubsetStats(lrRows);
+    const intSt = calcRubricSubsetStats(intRows);
+    const sFallbackSt = calcRubricSubsetStats(sAllRows);
+
+    const sParts = [];
+    if (lrSt.rawAvg !== null) sParts.push({ w: 0.45, v: lrSt.rawAvg });
+    if (intSt.rawAvg !== null) sParts.push({ w: 0.55, v: intSt.rawAvg });
+
+    let sBand = 4.5;
+    let sMeasured = false;
+    if (sParts.length > 0) {
+      const sSum = sParts.reduce((a, p) => a + p.w, 0);
+      const sVal = sParts.reduce((a, p) => a + (p.v * p.w), 0) / sSum;
+      sBand = Math.max(1.0, Math.min(6.0, Math.round(sVal * 2) / 2));
+      sMeasured = true;
+    } else if (sFallbackSt.liveBand !== null) {
+      sBand = sFallbackSt.liveBand;
+      sMeasured = true;
+    }
+
+    const rawOverall = (rBand + lBand + wBand + sBand) / 4;
+    const overall = Math.max(1.0, Math.min(6.0, Math.round(rawOverall * 2) / 2));
+    const conv = band6ToToefl120(overall);
+
+    return {
+      scope: useScope,
+      overall,
+      rawOverall,
+      toefl120: conv.score,
+      toefl120Range: conv.range,
+      cefr: conv.cefr,
+      rBand, rMeasured: rSt.liveBand !== null, rSt,
+      lBand, lMeasured: lSt.liveBand !== null, lSt,
+      wBand, wMeasured,
+      effectiveBasBand, basMeasured: effectiveBasBand !== null,
+      basLabMastered, basLabTotal: labTotal, basLabSolved,
+      writingSub: {
+        bas: { band: effectiveBasBand, weight: 30, total: basSt.total, wrong: basSt.wrong, errPct: basSt.errPct, allErrPct: basSt.allErrPct, recentErrPct: basSt.recentErrPct, trendDelta: basSt.trendDelta, labMastered: basLabMastered, labTotal },
+        email: { band: emailSt.liveBand, weight: 35, total: emailSt.total, errPct: emailSt.errPct },
+        discussion: { band: discSt.liveBand, weight: 35, total: discSt.total, errPct: discSt.errPct },
+        measuredCount: wParts.length
+      },
+      sBand, sMeasured,
+      speakingSub: {
+        lr: { band: lrSt.liveBand, weight: 45, total: lrSt.total, errPct: lrSt.errPct },
+        interview: { band: intSt.liveBand, weight: 55, total: intSt.total, errPct: intSt.errPct },
+        measuredCount: sParts.length
+      }
+    };
+  };
+
+  window.updateLiveHeaderBadges = function() {
+    try {
+      const ov = getOverallLiveBand();
+      const elOv = document.getElementById('hdr-live-overall');
+      const elRL = document.getElementById('hdr-live-rl');
+      const elWS = document.getElementById('hdr-live-ws');
+      if (elOv) {
+        elOv.textContent = `Canlı: ${ov.overall.toFixed(1)}/6 (~${ov.toefl120})`;
+        elOv.className = 'badge ' + (ov.overall >= 5.5 ? 'ok' : ov.overall >= 4.5 ? 'primary' : 'bad');
+      }
+      if (elRL) {
+        elRL.textContent = `R ${ov.rBand.toFixed(1)} • L ${ov.lBand.toFixed(1)}`;
+        elRL.className = 'badge ' + ((ov.rBand >= 5.0 && ov.lBand >= 5.0) ? 'ok' : 'slate');
+      }
+      if (elWS) {
+        elWS.textContent = `W ${ov.wBand.toFixed(1)} • S ${ov.sBand.toFixed(1)}`;
+        elWS.className = 'badge ' + ((ov.wBand >= 4.5 && ov.sBand >= 5.0) ? 'ok' : 'bad');
+      }
+    } catch (e) {}
+  };
+
+  window.updateSimBandV90 = function(part, val) {
+    const ov = getOverallLiveBand();
+    if (!UI.simBands) UI.simBands = { r: ov.rBand, l: ov.lBand, w: ov.wBand, s: ov.sBand };
+    UI.simBands[part] = Math.max(1.0, Math.min(6.0, Math.round(parseFloat(val) * 2) / 2));
+    render();
+  };
+
+  window.resetSimBandsV90 = function() {
+    UI.simBands = null;
+    render();
+  };
+
+  window.renderStats = function() {
+    const ov = getOverallLiveBand();
+    const ovPct = Math.round((ov.overall / 6.0) * 100);
+    const vSt = getModuleStats('vocab');
+    const errCol = (st) => st.total === 0 ? '#64748b' : (st.errPct <= 18 ? '#16a34a' : st.errPct <= 30 ? '#d97706' : '#dc2626');
+    const trendBadge = (st) => {
+      if (!st || !st.trendDelta || Math.abs(st.trendDelta) < 0.5) return '';
+      return st.trendDelta < 0
+        ? `<span class="pill ok" style="margin-left:6px;font-size:10.5px">↓ Son 7g hata %${Math.abs(st.trendDelta).toFixed(1)} daha düşük</span>`
+        : `<span class="pill bad" style="margin-left:6px;font-size:10.5px">↑ Son 7g hata +%${st.trendDelta.toFixed(1)}</span>`;
+    };
+    const subRow = (label, weightPct, bandVal, metaTxt) => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:9px;background:#f8fafc;border:1px solid #e2e8f0;margin-top:6px">
+        <div style="min-width:0">
+          <div style="font-size:12.5px;font-weight:700;color:#1e293b">${label} <span style="font-weight:600;color:#6366f1">(%${weightPct})</span></div>
+          <div style="font-size:11px;color:#64748b">${metaTxt}</div>
+        </div>
+        <div style="font-size:14px;font-weight:800;white-space:nowrap;color:${bandVal !== null ? '#0f172a' : '#94a3b8'}">${bandVal !== null ? bandVal.toFixed(1) + ' / 6.0' : 'Ölçülmedi'}</div>
+      </div>`;
+
+    const sim = UI.simBands || { r: ov.rBand, l: ov.lBand, w: ov.wBand, s: ov.sBand };
+    const simRaw = (sim.r + sim.l + sim.w + sim.s) / 4;
+    const simOverall = Math.max(1.0, Math.min(6.0, Math.round(simRaw * 2) / 2));
+    const simConv = band6ToToefl120(simOverall);
+    const scopeLabel = ov.scope === 'live'
+      ? '⚡ Güncel Ağırlıklı (%70 son 7 gün + %30 genel, rubric son değerlendirme)'
+      : ov.scope === 'recent'
+        ? '📅 Sadece Son 7 Gün'
+        : '🗂️ Tüm Zamanlar (Ham Ortalama)';
+
+    return `
+      <div class="flex-between mb-3" style="flex-wrap:wrap;gap:8px">
+        <button class="btn sm" onclick="switchTab('plan')">← Ana Sayfaya Dön</button>
+        <div class="flex-row" style="gap:6px;flex-wrap:wrap">
+          <button class="btn sm ${ov.scope==='live'?'primary':''}" onclick="UI.scoreScope='live';UI.simBands=null;render()">⚡ Güncel Ağırlıklı</button>
+          <button class="btn sm ${ov.scope==='recent'?'primary':''}" onclick="UI.scoreScope='recent';UI.simBands=null;render()">📅 Son 7 Gün</button>
+          <button class="btn sm ${ov.scope==='all'?'primary':''}" onclick="UI.scoreScope='all';UI.simBands=null;render()">🗂️ Tüm Zamanlar</button>
+          <button class="btn sm ok" onclick="syncAllErrorStatsV90(false)">🔄 Hata İstatistiklerini Güncelle</button>
+        </div>
+      </div>
+
+      <div class="card" style="background:linear-gradient(135deg,#1e1b4b 0%,#312e81 100%);color:#fff;border:0">
+        <div class="flex-between" style="flex-wrap:wrap;gap:14px">
+          <div>
+            <div class="small" style="color:#c7d2fe;font-weight:700;letter-spacing:.04em">CANLI TOEFL iBT 2026 BANDI • ${scopeLabel}</div>
+            <div style="font-size:40px;font-weight:800;margin:4px 0;display:flex;align-items:baseline;flex-wrap:wrap;gap:10px">
+              <span>${ov.overall.toFixed(1)} <span style="font-size:20px;color:#a5b4fc">/ 6.0</span></span>
+              <span style="font-size:15px;font-weight:800;background:rgba(52,211,153,.2);color:#6ee7b7;padding:4px 10px;border-radius:999px">≈ ${ov.toefl120} / 120 (${ov.toefl120Range}) • CEFR ${ov.cefr}</span>
+            </div>
+            <div class="small" style="color:#e0e7ff">Ham Ort: <strong>${ov.rawOverall.toFixed(2)}</strong> • Başlangıç: <strong>4.0</strong> • Hedef: <strong>5.5 / 6.0</strong> • ${ov.overall >= 5.5 ? '🎉 HEDEF 5.5 BANDINDASIN!' : `Hedefe kalan: +${(5.5 - ov.overall).toFixed(1)} band`}</div>
+          </div>
+          <div style="min-width:260px;flex:1;max-width:360px">
+            <div class="flex-between small" style="color:#e0e7ff;font-weight:700">
+              <span>📖 R: ${ov.rBand.toFixed(1)}</span>
+              <span>🎧 L: ${ov.lBand.toFixed(1)}</span>
+              <span>✍️ W: ${ov.wBand.toFixed(1)}</span>
+              <span>🎙️ S: ${ov.sBand.toFixed(1)}</span>
+            </div>
+            <div style="height:12px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden;margin-top:8px"><div style="height:100%;width:${ovPct}%;background:#34d399;transition:width .3s"></div></div>
+            <div class="small mt-2" style="color:#c7d2fe">Resmi ETS 2026 Formülü: (R + L + W + S) / 4 → en yakın 0.5 band (≥ 5.25 = 5.5)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2 mb-3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px">
+        <div class="card" style="margin:0;border-top:4px solid #2563eb">
+          <div class="flex-between">
+            <div><strong style="font-size:15px">📖 1. Reading Çatısı</strong><div class="small muted">Overall Ağırlığı: %25</div></div>
+            <span class="pill ${ov.rMeasured?'ok':'slate'}">${ov.rMeasured?'Canlı':'Başlangıç'}</span>
+          </div>
+          <div style="font-size:30px;font-weight:800;margin:10px 0 6px;color:#1e293b">${ov.rBand.toFixed(1)} <span style="font-size:15px;color:#64748b">/ 6.0</span> ${trendBadge(ov.rSt)}</div>
+          <div class="small">Çözülen: <strong>${ov.rSt.total}</strong> soru • Doğru: <strong style="color:#16a34a">${ov.rSt.correct}</strong> • Efektif Hata: <strong style="color:${errCol(ov.rSt)}">%${ov.rSt.errPct.toFixed(1)}</strong></div>
+          <div class="small muted mt-2">Complete the Words + Daily Life + Academic Passages (Son 7g: ${ov.rSt.recentTotal} soru, %${ov.rSt.recentErrPct.toFixed(1)} hata)</div>
+        </div>
+
+        <div class="card" style="margin:0;border-top:4px solid #0891b2">
+          <div class="flex-between">
+            <div><strong style="font-size:15px">🎧 2. Listening Çatısı</strong><div class="small muted">Overall Ağırlığı: %25</div></div>
+            <span class="pill ${ov.lMeasured?'ok':'slate'}">${ov.lMeasured?'Canlı':'Başlangıç'}</span>
+          </div>
+          <div style="font-size:30px;font-weight:800;margin:10px 0 6px;color:#1e293b">${ov.lBand.toFixed(1)} <span style="font-size:15px;color:#64748b">/ 6.0</span> ${trendBadge(ov.lSt)}</div>
+          <div class="small">Çözülen: <strong>${ov.lSt.total}</strong> soru • Doğru: <strong style="color:#16a34a">${ov.lSt.correct}</strong> • Efektif Hata: <strong style="color:${errCol(ov.lSt)}">%${ov.lSt.errPct.toFixed(1)}</strong></div>
+          <div class="small muted mt-2">Choose a Response + Announcements + Conversations / Talks (Son 7g: ${ov.lSt.recentTotal} soru, %${ov.lSt.recentErrPct.toFixed(1)} hata)</div>
+        </div>
+
+        <div class="card" style="margin:0;border-top:4px solid #7c3aed">
+          <div class="flex-between">
+            <div><strong style="font-size:15px">✍️ 3. Writing Çatısı (ETS Ağırlıklı)</strong><div class="small muted">Overall Ağırlığı: %25 • 3 Alt Görev Ortak Hesap</div></div>
+            <span class="pill ${ov.wMeasured?'ok':'slate'}">${ov.wMeasured?'Canlı':'Başlangıç'}</span>
+          </div>
+          <div style="font-size:30px;font-weight:800;margin:10px 0 4px;color:#1e293b">${ov.wBand.toFixed(1)} <span style="font-size:15px;color:#64748b">/ 6.0</span></div>
+          ${subRow('🧩 Build a Sentence', 30, ov.writingSub.bas.band, `${ov.writingSub.bas.total} soru (Efektif Hata %${ov.writingSub.bas.errPct.toFixed(1)}) • BAS Lab: ${ov.writingSub.bas.labMastered}/${ov.writingSub.bas.labTotal} ✅`)}
+          ${subRow('✉️ Write an Email', 35, ov.writingSub.email.band, `${ov.writingSub.email.total} benzersiz görev (en güncel ETS rubrik skoru)`)}
+          ${subRow('🎓 Academic Discussion', 35, ov.writingSub.discussion.band, `${ov.writingSub.discussion.total} benzersiz görev (en güncel ETS rubrik skoru)`)}
+        </div>
+
+        <div class="card" style="margin:0;border-top:4px solid #d97706">
+          <div class="flex-between">
+            <div><strong style="font-size:15px">🎙️ 4. Speaking Çatısı (ETS Ağırlıklı)</strong><div class="small muted">Overall Ağırlığı: %25 • 2 Alt Görev Ortak Hesap</div></div>
+            <span class="pill ${ov.sMeasured?'ok':'slate'}">${ov.sMeasured?'Canlı':'Başlangıç'}</span>
+          </div>
+          <div style="font-size:30px;font-weight:800;margin:10px 0 4px;color:#1e293b">${ov.sBand.toFixed(1)} <span style="font-size:15px;color:#64748b">/ 6.0</span></div>
+          ${subRow('🔁 Listen & Repeat', 45, ov.speakingSub.lr.band, `${ov.speakingSub.lr.total} benzersiz kayıt (en güncel tekrar skoru)`)}
+          ${subRow('🎤 Take an Interview', 55, ov.speakingSub.interview.band, `${ov.speakingSub.interview.total} benzersiz kayıt (4×45 sn mülakat)`)}
+        </div>
+      </div>
+
+      <div class="card mb-3" style="border-left:4px solid #6366f1">
+        <div class="flex-between mb-2" style="flex-wrap:wrap;gap:8px">
+          <div>
+            <h3 style="margin:0">🧮 İnteraktif TOEFL 2026 Puan Hesaplayıcı (What-If Simülatör)</h3>
+            <p class="small muted" style="margin:3px 0 0">Canlı puanlarınla dolu — kaydırıcıları oynatıp sınav günü hangi bölümde +0.5 alırsan Overall kaç olur anında gör.</p>
+          </div>
+          <button class="btn sm soft" onclick="resetSimBandsV90()">↺ Canlı Puanlarımı Yükle</button>
+        </div>
+        <div class="grid-2" style="gap:12px;align-items:center">
+          <div>
+            ${[['r','📖 Reading',sim.r],['l','🎧 Listening',sim.l],['w','✍️ Writing',sim.w],['s','🎙️ Speaking',sim.s]].map(([k,lbl,val]) => `
+              <div style="margin-bottom:8px">
+                <div class="flex-between small" style="font-weight:700"><span>${lbl}</span><span style="color:#6366f1">${val.toFixed(1)} / 6.0</span></div>
+                <input type="range" min="1" max="6" step="0.5" value="${val}" oninput="updateSimBandV90('${k}', this.value)" style="width:100%;accent-color:#6366f1;cursor:pointer" />
+              </div>
+            `).join('')}
+          </div>
+          <div style="padding:16px;border-radius:14px;background:#f8fafc;border:1px solid #cbd5e1;text-align:center">
+            <div class="small muted" style="font-weight:700">SİMÜLASYON SONUCU (ETS 2026)</div>
+            <div style="font-size:38px;font-weight:900;color:${simOverall>=5.5?'#16a34a':simOverall>=5.0?'#4f46e5':'#d97706'};margin:4px 0">${simOverall.toFixed(1)} <span style="font-size:18px;color:#64748b">/ 6.0</span></div>
+            <div class="small" style="font-weight:700;color:#1e293b">≈ ${simConv.score} / 120 (${simConv.range}) • CEFR ${simConv.cefr}</div>
+            <div class="small muted mt-2">Ham Ortalama: <strong>${simRaw.toFixed(2)}</strong> • Toplam: <strong>${(sim.r+sim.l+sim.w+sim.s).toFixed(1)} / 24.0</strong></div>
+            <div class="small mt-2" style="font-weight:700;color:${simOverall>=5.5?'#16a34a':'#6366f1'}">${simOverall>=5.5 ? '✅ 5.5 Hedefini Aştın!' : `5.5 için +${Math.max(0, 21.0 - (sim.r+sim.l+sim.w+sim.s)).toFixed(1)} bölüm puanı daha lazım`}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mb-3" style="padding:12px 16px;background:#f8fafc;border:1px dashed #cbd5e1">
+        <div class="flex-between" style="flex-wrap:wrap;gap:8px">
+          <div>
+            <strong style="font-size:13.5px;color:#334155">📚 Destek Modülü: Kelime Quiz & Hata Labı</strong>
+            <span class="pill slate" style="margin-left:6px;font-size:10.5px">Overall'a dahil değil</span>
+          </div>
+          <div class="small" style="color:#475569">
+            Çözülen: <strong>${vSt.total}</strong> • Doğru: <strong style="color:#16a34a">${vSt.correct}</strong> • Efektif Hata: <strong style="color:${errCol(vSt)}">%${vSt.errPct.toFixed(1)}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex-between mb-3">
+          <div>
+            <h3 style="margin:0">📈 Günlere Göre Hata Oranı (%) Değişim Grafiği</h3>
+            <p class="small muted" style="margin:3px 0 0">Çalışma günlerin ilerledikçe hata oranındaki düşüşü ve artışları modül bazında izle.</p>
+          </div>
+          <div class="flex-row">
+            ${[['all','Tümü'],['reading','Reading'],['listening','Listening'],['bas','BAS'],['writing','Writing'],['speaking','Speaking'],['vocab','Kelime']].map(([k,lbl]) => `<button class="btn sm ${UI.statsFilter===k?'primary':''}" onclick="UI.statsFilter='${k}';render()">${lbl}</button>`).join('')}
+          </div>
+        </div>
+        ${renderDailyErrorChart(UI.statsFilter)}
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">🎯 Hata Oranı (%) → TOEFL 2026 Band & 0–120 Karşılığı</h3>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Hata Oranı (%)</th><th>Doğruluk (%)</th><th>TOEFL 2026 Bandı</th><th>0–120 Karşılığı</th><th>CEFR</th></tr></thead>
+            <tbody>
+              <tr><td><strong>%0 – %8</strong></td><td>%92 – %100</td><td><span class="pill ok">6.0 Band</span></td><td>115 – 120</td><td>C2</td></tr>
+              <tr><td><strong>%9 – %18</strong></td><td>%82 – %91</td><td><span class="pill indigo">5.5 Band (HEDEF)</span></td><td>107 – 114</td><td>C1+</td></tr>
+              <tr><td><strong>%19 – %27</strong></td><td>%73 – %81</td><td><span class="pill ok">5.0 Band</span></td><td>95 – 106</td><td>C1</td></tr>
+              <tr><td><strong>%28 – %36</strong></td><td>%64 – %72</td><td><span class="pill warn">4.5 Band</span></td><td>86 – 94</td><td>B2+</td></tr>
+              <tr><td><strong>%37 – %46</strong></td><td>%54 – %63</td><td><span class="pill warn">4.0 Band</span></td><td>72 – 85</td><td>B2</td></tr>
+              <tr><td><strong>%47 – %58</strong></td><td>%42 – %53</td><td><span class="pill bad">3.5 Band</span></td><td>57 – 71</td><td>B1+</td></tr>
+              <tr><td><strong>%59+</strong></td><td>≤ %41</td><td><span class="pill bad">≤ 3.0 Band</span></td><td>≤ 56</td><td>≤ B1</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  };
+
+  // Hook render() so header badges ALWAYS reflect live score on every tab!
+  if (typeof window.render === 'function' && !window.render._v90Wrapped) {
+    const _origRenderV90 = window.render;
+    const _wrappedRenderV90 = function() {
+      const res = _origRenderV90.apply(this, arguments);
+      updateLiveHeaderBadges();
+      return res;
+    };
+    _wrappedRenderV90._v90Wrapped = true;
+    window.render = _wrappedRenderV90;
+  }
+
+  // Auto-sync once on startup (silent) and update header badges immediately
+  try { syncAllErrorStatsV90(true); } catch (e) {}
+  try { updateLiveHeaderBadges(); } catch (e) {}
 })();
 
 </script>
