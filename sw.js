@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toefl-2026-studio-v91-live-score-engine';
+const CACHE_NAME = 'toefl-2026-studio-v92-bas-fixed-slots';
 const ASSETS = ['./', './index.html', './manifest.json', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

@@ -1203,6 +1203,77 @@ body.dark-mode .vocab-card.custom-yellow-card {
   font-size: 11px;
   cursor: pointer;
 }
+
+/* === V92 AUTHENTIC TOEFL 2026 FIXED-SLOT BUILD A SENTENCE === */
+.bas-slots-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-height: 62px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 2px dashed #cbd5e1;
+  transition: border-color .15s, background .15s;
+}
+.bas-slots-wrap.over {
+  border-color: #4f46e5;
+  background: #eef2ff;
+}
+.bas-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 78px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 14.5px;
+  font-weight: 700;
+  transition: all .15s ease;
+  user-select: none;
+}
+.bas-slot.empty {
+  background: #ffffff;
+  border: 2px dashed #94a3b8;
+  color: #94a3b8;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+.bas-slot.empty.over {
+  border-color: #4f46e5;
+  background: #e0e7ff;
+  color: #4338ca;
+  transform: scale(1.04);
+}
+.bas-slot.filled {
+  background: #4f46e5;
+  border: 2px solid #4338ca;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(79,70,229,0.22);
+}
+.bas-slot.filled:hover {
+  background: #4338ca;
+  transform: translateY(-1px);
+}
+.bas-slot.filled.over {
+  outline: 3px solid #f59e0b;
+  transform: scale(1.04);
+}
+.bas-slot .slot-num {
+  font-size: 11px;
+  font-weight: 800;
+  opacity: 0.7;
+  margin-right: 5px;
+}
+.chip.unused-leftover {
+  opacity: 0.62;
+  border: 2px dashed #f59e0b !important;
+  background: #fffbeb !important;
+  color: #92400e !important;
+}
 </style>
 </head>
 <body class="dark-mode">
@@ -7988,44 +8059,146 @@ function renderListening() {
   `;
 }
 
-// ===== 4. BUILD A SENTENCE (PERSISTENT ANSWERS + GREEN COMPLETION) =====
+// ===== 4. BUILD A SENTENCE (V92 AUTHENTIC ETS FIXED-SLOT ENGINE + PERSISTENT ANSWERS) =====
+function getBasSlotCount(item) {
+  if (!item || !Array.isArray(item.tokens)) return 0;
+  if (item.distractor) {
+    const dc = Array.isArray(item.distractor) ? item.distractor.length : 1;
+    return Math.max(1, item.tokens.length - dc);
+  }
+  return item.tokens.length;
+}
+function _ensureBasSlots(item) {
+  const sc = getBasSlotCount(item);
+  if (!Array.isArray(UI.basPlaced) || UI.basPlaced.length !== sc) {
+    const fixed = Array(sc).fill(null);
+    if (Array.isArray(UI.basPlaced)) {
+      for (let i = 0; i < Math.min(sc, UI.basPlaced.length); i++) {
+        fixed[i] = UI.basPlaced[i] || null;
+      }
+    }
+    UI.basPlaced = fixed;
+  }
+  return sc;
+}
 function hydrateBasItem(idx) {
   UI.basIdx = idx;
   const item = BAS_ITEMS[idx];
+  const sc = getBasSlotCount(item);
   const saved = APP_STATE.basAttempts && APP_STATE.basAttempts[item.id];
-  if (saved && Array.isArray(saved.placed) && saved.placed.length > 0) {
-    UI.basPlaced = [...saved.placed];
+  if (saved && Array.isArray(saved.placed) && saved.placed.some(Boolean)) {
+    const slots = Array(sc).fill(null);
     const rem = [...item.tokens];
-    saved.placed.forEach(w => {
+    for (let i = 0; i < Math.min(sc, saved.placed.length); i++) {
+      const w = saved.placed[i];
+      if (!w) continue;
       const pos = rem.indexOf(w);
-      if (pos !== -1) rem.splice(pos, 1);
-    });
+      if (pos !== -1) {
+        slots[i] = w;
+        rem.splice(pos, 1);
+      }
+    }
+    UI.basPlaced = slots;
     UI.basBank = rem;
     UI.basChecked = saved.ok;
   } else {
     UI.basBank = [...item.tokens].sort(() => Math.random() - 0.5);
-    UI.basPlaced = [];
+    UI.basPlaced = Array(sc).fill(null);
     UI.basChecked = null;
   }
 }
 function initBas(idx) { hydrateBasItem(idx); render(); }
 function resetBasItem(idx) {
   const item = BAS_ITEMS[idx];
+  const sc = getBasSlotCount(item);
   if (APP_STATE.basAttempts) delete APP_STATE.basAttempts[item.id];
   if (APP_STATE.basSolved) delete APP_STATE.basSolved[item.id];
   saveState();
   UI.basIdx = idx;
   UI.basBank = [...item.tokens].sort(() => Math.random() - 0.5);
-  UI.basPlaced = [];
+  UI.basPlaced = Array(sc).fill(null);
   UI.basChecked = null;
   showToast('↻ Bu soru tekrar pratik için sıfırlandı (istatistikteki ilk cevap kaydın korunur).');
   render();
 }
-function basMoveToPlaced(bankIdx) { const w = UI.basBank.splice(bankIdx, 1)[0]; if (w !== undefined) UI.basPlaced.push(w); UI.basChecked = null; render(); }
-function basMoveToBank(placedIdx) { const w = UI.basPlaced.splice(placedIdx, 1)[0]; if (w !== undefined) UI.basBank.push(w); UI.basChecked = null; render(); }
+function basMoveToPlaced(bankIdx) {
+  const item = BAS_ITEMS[UI.basIdx];
+  const sc = _ensureBasSlots(item);
+  const emptyIdx = UI.basPlaced.indexOf(null);
+  if (emptyIdx === -1) {
+    const extra = Math.max(0, item.tokens.length - sc);
+    showToast(extra > 0
+      ? `🚫 Tüm ${sc} boşluk dolu! Fazladan ${extra} kelime dışarıda kalmalı — değiştirmek için yukarıdaki bir slota tıkla veya üstüne sürükle.`
+      : `🚫 Tüm ${sc} boşluk dolu! Değiştirmek için yukarıdaki bir slota tıkla.`);
+    return;
+  }
+  const w = UI.basBank.splice(bankIdx, 1)[0];
+  if (w !== undefined) UI.basPlaced[emptyIdx] = w;
+  UI.basChecked = null;
+  render();
+}
+function basMoveToBank(slotIdx) {
+  const item = BAS_ITEMS[UI.basIdx];
+  _ensureBasSlots(item);
+  const w = UI.basPlaced[slotIdx];
+  if (!w) return;
+  UI.basPlaced[slotIdx] = null;
+  UI.basBank.push(w);
+  UI.basChecked = null;
+  render();
+}
 function basDragStart(zone, idx) { UI.dragSrc = { zone, idx }; }
-function basDropOnPlaced(e, targetIdx) { e.preventDefault(); if (!UI.dragSrc) return; const { zone, idx } = UI.dragSrc; UI.dragSrc = null; const w = (zone === 'bank' ? UI.basBank : UI.basPlaced).splice(idx, 1)[0]; if (targetIdx === null) UI.basPlaced.push(w); else UI.basPlaced.splice(targetIdx, 0, w); UI.basChecked = null; render(); }
-function basDropOnBank(e) { e.preventDefault(); if (!UI.dragSrc || UI.dragSrc.zone !== 'placed') return; const w = UI.basPlaced.splice(UI.dragSrc.idx, 1)[0]; UI.dragSrc = null; UI.basBank.push(w); UI.basChecked = null; render(); }
+function basDropOnPlaced(e, targetSlotIdx) {
+  e.preventDefault();
+  if (!UI.dragSrc) return;
+  const item = BAS_ITEMS[UI.basIdx];
+  const sc = _ensureBasSlots(item);
+  const { zone, idx } = UI.dragSrc;
+  UI.dragSrc = null;
+  if (zone === 'bank') {
+    if (idx < 0 || idx >= UI.basBank.length) return;
+    if (targetSlotIdx === null || targetSlotIdx === undefined) {
+      const emptyIdx = UI.basPlaced.indexOf(null);
+      if (emptyIdx === -1) {
+        const extra = Math.max(0, item.tokens.length - sc);
+        showToast(extra > 0
+          ? `🚫 Tüm ${sc} boşluk dolu! Fazladan ${extra} kelime dışarıda kalmalı — değiştirmek için kelimenin üstüne sürükle.`
+          : `🚫 Tüm ${sc} boşluk dolu!`);
+        return;
+      }
+      const w = UI.basBank.splice(idx, 1)[0];
+      if (w !== undefined) UI.basPlaced[emptyIdx] = w;
+    } else if (targetSlotIdx >= 0 && targetSlotIdx < sc) {
+      const w = UI.basBank.splice(idx, 1)[0];
+      if (w === undefined) return;
+      const displaced = UI.basPlaced[targetSlotIdx];
+      UI.basPlaced[targetSlotIdx] = w;
+      if (displaced) UI.basBank.push(displaced);
+    }
+  } else if (zone === 'placed') {
+    if (idx < 0 || idx >= sc || !UI.basPlaced[idx]) return;
+    if (targetSlotIdx === null || targetSlotIdx === undefined) return;
+    if (targetSlotIdx >= 0 && targetSlotIdx < sc && targetSlotIdx !== idx) {
+      const tmp = UI.basPlaced[targetSlotIdx];
+      UI.basPlaced[targetSlotIdx] = UI.basPlaced[idx];
+      UI.basPlaced[idx] = tmp;
+    }
+  }
+  UI.basChecked = null;
+  render();
+}
+function basDropOnBank(e) {
+  e.preventDefault();
+  if (!UI.dragSrc || UI.dragSrc.zone !== 'placed') return;
+  const idx = UI.dragSrc.idx;
+  UI.dragSrc = null;
+  const w = UI.basPlaced[idx];
+  if (!w) return;
+  UI.basPlaced[idx] = null;
+  UI.basBank.push(w);
+  UI.basChecked = null;
+  render();
+}
 
 // ============================================================
 // BAS LABI (10/10 KALIP & USTALIK LABORATUVARI — 8 ANA KALIP, 40 VARYASYON)
@@ -8291,7 +8464,7 @@ function startBasLabDrill(patternId, excludeIdx) {
   UI.basLab = {
     patternId: pat.id,
     varIdx: nextIdx,
-    placed: [],
+    placed: Array(getBasSlotCount(v)).fill(null),
     bank: _shuffleBasTokens(v.tokens),
     checked: null,
     streak: m.streak || 0,
@@ -8312,18 +8485,42 @@ function startNextWeakBasPattern() {
   startBasLabDrill(target.id, -1);
 }
 
+function _ensureBasLabSlots() {
+  if (!UI.basLab) return 0;
+  const pat = getBasPatternById(UI.basLab.patternId);
+  const v = pat.variations[UI.basLab.varIdx];
+  const sc = getBasSlotCount(v);
+  if (!Array.isArray(UI.basLab.placed) || UI.basLab.placed.length !== sc) {
+    const fixed = Array(sc).fill(null);
+    if (Array.isArray(UI.basLab.placed)) {
+      for (let i = 0; i < Math.min(sc, UI.basLab.placed.length); i++) fixed[i] = UI.basLab.placed[i] || null;
+    }
+    UI.basLab.placed = fixed;
+  }
+  return sc;
+}
+
 function basLabMoveToPlaced(bankIdx) {
   if (!UI.basLab) return;
+  const sc = _ensureBasLabSlots();
+  const emptyIdx = UI.basLab.placed.indexOf(null);
+  if (emptyIdx === -1) {
+    showToast(`🚫 Tüm ${sc} boşluk dolu! Değiştirmek için yukarıdaki bir slota tıkla veya üstüne sürükle.`);
+    return;
+  }
   const w = UI.basLab.bank.splice(bankIdx, 1)[0];
-  if (w !== undefined) UI.basLab.placed.push(w);
+  if (w !== undefined) UI.basLab.placed[emptyIdx] = w;
   UI.basLab.checked = null;
   render();
 }
 
-function basLabMoveToBank(placedIdx) {
+function basLabMoveToBank(slotIdx) {
   if (!UI.basLab) return;
-  const w = UI.basLab.placed.splice(placedIdx, 1)[0];
-  if (w !== undefined) UI.basLab.bank.push(w);
+  _ensureBasLabSlots();
+  const w = UI.basLab.placed[slotIdx];
+  if (!w) return;
+  UI.basLab.placed[slotIdx] = null;
+  UI.basLab.bank.push(w);
   UI.basLab.checked = null;
   render();
 }
@@ -8332,20 +8529,37 @@ function basLabDragStart(zone, idx) {
   UI.dragSrc = { zone, idx };
 }
 
-function basLabDropOnPlaced(e, targetIdx) {
+function basLabDropOnPlaced(e, targetSlotIdx) {
   e.preventDefault();
   if (!UI.dragSrc || !UI.basLab) return;
+  const sc = _ensureBasLabSlots();
   const { zone, idx } = UI.dragSrc;
   UI.dragSrc = null;
-  const srcArr = zone === 'lab-bank' ? UI.basLab.bank : UI.basLab.placed;
-  if (idx < 0 || idx >= srcArr.length) return;
-  const w = srcArr.splice(idx, 1)[0];
-  if (w === undefined) return;
-  if (targetIdx === null) {
-    UI.basLab.placed.push(w);
-  } else {
-    const insertAt = (zone === 'lab-placed' && idx < targetIdx) ? Math.max(0, targetIdx - 1) : targetIdx;
-    UI.basLab.placed.splice(insertAt, 0, w);
+  if (zone === 'lab-bank') {
+    if (idx < 0 || idx >= UI.basLab.bank.length) return;
+    if (targetSlotIdx === null || targetSlotIdx === undefined) {
+      const emptyIdx = UI.basLab.placed.indexOf(null);
+      if (emptyIdx === -1) {
+        showToast(`🚫 Tüm ${sc} boşluk dolu! Değiştirmek için kelimenin üstüne sürükle.`);
+        return;
+      }
+      const w = UI.basLab.bank.splice(idx, 1)[0];
+      if (w !== undefined) UI.basLab.placed[emptyIdx] = w;
+    } else if (targetSlotIdx >= 0 && targetSlotIdx < sc) {
+      const w = UI.basLab.bank.splice(idx, 1)[0];
+      if (w === undefined) return;
+      const displaced = UI.basLab.placed[targetSlotIdx];
+      UI.basLab.placed[targetSlotIdx] = w;
+      if (displaced) UI.basLab.bank.push(displaced);
+    }
+  } else if (zone === 'lab-placed') {
+    if (idx < 0 || idx >= sc || !UI.basLab.placed[idx]) return;
+    if (targetSlotIdx === null || targetSlotIdx === undefined) return;
+    if (targetSlotIdx >= 0 && targetSlotIdx < sc && targetSlotIdx !== idx) {
+      const tmp = UI.basLab.placed[targetSlotIdx];
+      UI.basLab.placed[targetSlotIdx] = UI.basLab.placed[idx];
+      UI.basLab.placed[idx] = tmp;
+    }
   }
   UI.basLab.checked = null;
   render();
@@ -8356,9 +8570,9 @@ function basLabDropOnBank(e) {
   if (!UI.dragSrc || !UI.basLab || UI.dragSrc.zone !== 'lab-placed') return;
   const idx = UI.dragSrc.idx;
   UI.dragSrc = null;
-  if (idx < 0 || idx >= UI.basLab.placed.length) return;
-  const w = UI.basLab.placed.splice(idx, 1)[0];
-  if (w === undefined) return;
+  const w = UI.basLab.placed[idx];
+  if (!w) return;
+  UI.basLab.placed[idx] = null;
   UI.basLab.bank.push(w);
   UI.basLab.checked = null;
   render();
@@ -8368,7 +8582,7 @@ function resetBasLabCurrent() {
   if (!UI.basLab) return;
   const pat = getBasPatternById(UI.basLab.patternId);
   const v = pat.variations[UI.basLab.varIdx];
-  UI.basLab.placed = [];
+  UI.basLab.placed = Array(getBasSlotCount(v)).fill(null);
   UI.basLab.bank = _shuffleBasTokens(v.tokens);
   UI.basLab.checked = null;
   render();
@@ -8382,8 +8596,10 @@ function toggleBasLabHint() {
 
 function checkBasLab() {
   if (!UI.basLab) return;
-  if (UI.basLab.placed.length === 0) {
-    showToast('Önce kelime havuzundan kelimeleri cümle alanına diz.');
+  const sc = _ensureBasLabSlots();
+  const filled = UI.basLab.placed.filter(Boolean).length;
+  if (filled < sc) {
+    showToast(`⚠️ Önce tüm ${sc} boşluğu doldur (${filled}/${sc} dolu).`);
     return;
   }
   if (UI.basLab.checked !== null) {
@@ -8468,19 +8684,31 @@ function renderBasLab() {
 
         <div style="background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.3);border-radius:12px;padding:14px;margin-top:14px;font-size:16px;white-space:pre-line;font-weight:600">${esc(v.ctx)}</div>
 
-        <div class="mt-4">
-          <div class="small muted mb-2"><strong>Cümle Alanı (Sırala):</strong></div>
-          <div class="drop-zone" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="this.classList.remove('over');basLabDropOnPlaced(event,null)">
-            ${UI.basLab.placed.length === 0 ? '<span class="small muted">Kelimeleri buraya tıklayarak veya sürükleyerek diz...</span>' : UI.basLab.placed.map((w, i) => `<span class="chip placed" draggable="true" ondragstart="basLabDragStart('lab-placed',${i})" ondragover="event.preventDefault()" ondrop="event.stopPropagation();basLabDropOnPlaced(event,${i})" onclick="basLabMoveToBank(${i})">${esc(w)}</span>`).join('')}
-          </div>
-        </div>
-
-        <div class="mt-4">
-          <div class="small muted mb-2"><strong>Kelime Havuzu:</strong></div>
-          <div class="drop-zone" style="background:transparent" ondragover="event.preventDefault()" ondrop="basLabDropOnBank(event)">
-            ${UI.basLab.bank.map((w, i) => `<span class="chip" draggable="true" ondragstart="basLabDragStart('lab-bank',${i})" onclick="basLabMoveToPlaced(${i})">${esc(w)}</span>`).join('')}
-          </div>
-        </div>
+        ${(() => {
+          const sc = _ensureBasLabSlots();
+          const filled = UI.basLab.placed.filter(Boolean).length;
+          const allFull = filled >= sc;
+          return `
+            <div class="mt-4">
+              <div class="flex-between mb-2">
+                <span class="small muted"><strong>Cümle Alanı (Tam ${sc} Boşluk):</strong></span>
+                <span class="pill ${allFull ? 'ok' : 'slate'}" style="font-size:11.5px">${filled} / ${sc} dolu</span>
+              </div>
+              <div class="bas-slots-wrap" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="this.classList.remove('over');basLabDropOnPlaced(event,null)">
+                ${UI.basLab.placed.map((w, i) => w
+                  ? `<span class="bas-slot filled" draggable="true" ondragstart="basLabDragStart('lab-placed',${i})" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.stopPropagation();this.classList.remove('over');basLabDropOnPlaced(event,${i})" onclick="basLabMoveToBank(${i})"><span class="slot-num">${i+1}</span>${esc(w)}</span>`
+                  : `<span class="bas-slot empty" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.stopPropagation();this.classList.remove('over');basLabDropOnPlaced(event,${i})"><span class="slot-num">${i+1}</span>_____</span>`
+                ).join('')}
+              </div>
+            </div>
+            <div class="mt-4">
+              <div class="small muted mb-2"><strong>Kelime Havuzu (${UI.basLab.bank.length} kelime):</strong></div>
+              <div class="drop-zone" style="background:transparent" ondragover="event.preventDefault()" ondrop="basLabDropOnBank(event)">
+                ${UI.basLab.bank.length === 0 ? '<span class="small muted">Tüm kelimeler yerleştirildi.</span>' : UI.basLab.bank.map((w, i) => `<span class="chip ${allFull ? 'unused-leftover' : ''}" draggable="true" ondragstart="basLabDragStart('lab-bank',${i})" onclick="basLabMoveToPlaced(${i})">${allFull ? '🚫 ' : ''}${esc(w)}</span>`).join('')}
+              </div>
+            </div>
+          `;
+        })()}
 
         <div class="flex-row mt-4" style="flex-wrap:wrap;gap:8px">
           <button class="btn primary" onclick="checkBasLab()">✓ Kontrol Et</button>
@@ -8577,6 +8805,12 @@ function renderBasLab() {
 
 function checkBas() {
   const item = BAS_ITEMS[UI.basIdx];
+  const sc = _ensureBasSlots(item);
+  const filledCount = UI.basPlaced.filter(Boolean).length;
+  if (filledCount < sc) {
+    showToast(`⚠️ Önce tüm ${sc} boşluğu doldur (${filledCount}/${sc} dolu).`);
+    return;
+  }
   const ok = UI.basPlaced.join(' ').trim().toLowerCase() === item.ans.toLowerCase();
   UI.basChecked = ok;
   if (!APP_STATE.basAttempts) APP_STATE.basAttempts = {};
@@ -8618,7 +8852,7 @@ function getFilteredBasIndices() {
 function renderBas() {
   if (typeof syncBasShadowItems === 'function') syncBasShadowItems();
   if (UI.basIdx >= BAS_ITEMS.length) UI.basIdx = 0;
-  if (UI.basBank.length === 0 && UI.basPlaced.length === 0) hydrateBasItem(UI.basIdx);
+  if (UI.basBank.length === 0 && !UI.basPlaced.some(Boolean)) hydrateBasItem(UI.basIdx);
   if (!APP_STATE.basLabMastery) APP_STATE.basLabMastery = {};
   const masteredCount = BAS_PATTERNS.filter(p => APP_STATE.basLabMastery[p.id] && APP_STATE.basLabMastery[p.id].mastered).length;
   const solvedCount = BAS_ITEMS.filter(b => !!APP_STATE.basSolved[b.id]).length;
@@ -8711,9 +8945,36 @@ function renderBas() {
       ` : ''}
 
       <div style="background:#f8fafc;color:#0f172a;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-top:14px;font-size:16px;white-space:pre-line;font-weight:600">${esc(item.ctx)}</div>
-      ${item.distractor ? `<div class="mt-2" style="padding:8px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:13px;font-weight:700">⚠️ 2026 ETS Formatı: Havuzda 1 adet fazla kelime (çeldirici) var — onu kullanmadan havuzda bırak!</div>` : ''}
-      <div class="mt-4"><div class="small muted mb-2"><strong>Cümle Alanı:</strong></div><div class="drop-zone" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="this.classList.remove('over');basDropOnPlaced(event,null)">${UI.basPlaced.length === 0 ? '<span class="small muted">Kelimeleri buraya sürükleyin veya tıklayın...</span>' : UI.basPlaced.map((w, i) => `<span class="chip placed" draggable="true" ondragstart="basDragStart('placed',${i})" ondragover="event.preventDefault()" ondrop="event.stopPropagation();basDropOnPlaced(event,${i})" onclick="basMoveToBank(${i})">${esc(w)}</span>`).join('')}</div></div>
-      <div class="mt-4"><div class="small muted mb-2"><strong>Kelime Havuzu:</strong></div><div class="drop-zone" style="background:#fff" ondragover="event.preventDefault()" ondrop="basDropOnBank(event)">${UI.basBank.map((w, i) => `<span class="chip" draggable="true" ondragstart="basDragStart('bank',${i})" onclick="basMoveToPlaced(${i})">${esc(w)}</span>`).join('')}</div></div>
+      ${(() => {
+        const sc = _ensureBasSlots(item);
+        const filled = UI.basPlaced.filter(Boolean).length;
+        const extra = Math.max(0, item.tokens.length - sc);
+        const allFull = filled >= sc;
+        return `
+          ${extra > 0 ? `<div class="mt-2" style="padding:8px 12px;border-radius:10px;background:${allFull ? '#f0fdf4' : '#fffbeb'};border:1px solid ${allFull ? '#86efac' : '#fcd34d'};color:${allFull ? '#166534' : '#92400e'};font-size:13px;font-weight:700">${allFull ? `✅ Tüm ${sc} boşluk dolu! Havuzdaki ${extra} fazladan kelime açıkta bırakıldı (değiştirmek için bir slota tıkla veya üstüne sürükle).` : `⚠️ 2026 ETS Sınav Formatı: Cümlede tam <strong>${sc} boşluk</strong> var, havuzda <strong>${extra} fazla kelime</strong> bulunuyor — onu açıkta bırakmalısın!`}</div>` : ''}
+          <div class="mt-4">
+            <div class="flex-between mb-2" style="flex-wrap:wrap;gap:6px">
+              <span class="small muted"><strong>Cümle Alanı (Tam ${sc} Boşluk):</strong></span>
+              <span class="pill ${allFull ? 'ok' : 'slate'}" style="font-size:11.5px">${filled} / ${sc} dolu${extra > 0 ? ` • ${extra} kelime dışarıda kalacak` : ''}</span>
+            </div>
+            <div class="bas-slots-wrap" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="this.classList.remove('over');basDropOnPlaced(event,null)">
+              ${UI.basPlaced.map((w, i) => w
+                ? `<span class="bas-slot filled" draggable="true" title="Havuzuna geri almak için tıkla veya başka bir slota sürükle" ondragstart="basDragStart('placed',${i})" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.stopPropagation();this.classList.remove('over');basDropOnPlaced(event,${i})" onclick="basMoveToBank(${i})"><span class="slot-num">${i+1}</span>${esc(w)}</span>`
+                : `<span class="bas-slot empty" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.stopPropagation();this.classList.remove('over');basDropOnPlaced(event,${i})"><span class="slot-num">${i+1}</span>_____</span>`
+              ).join('')}
+            </div>
+          </div>
+          <div class="mt-4">
+            <div class="flex-between mb-2" style="flex-wrap:wrap;gap:6px">
+              <span class="small muted"><strong>Kelime Havuzu (${UI.basBank.length} kelime):</strong></span>
+              ${allFull && UI.basBank.length > 0 ? `<span class="small" style="color:#b45309;font-weight:700">🚫 Açıkta kalan kelime — değiştirmek için yukarıdaki bir slota sürükle</span>` : ''}
+            </div>
+            <div class="drop-zone" style="background:#fff" ondragover="event.preventDefault()" ondrop="basDropOnBank(event)">
+              ${UI.basBank.length === 0 ? '<span class="small muted">Havuzdaki tüm kelimeler yerleştirildi.</span>' : UI.basBank.map((w, i) => `<span class="chip ${allFull ? 'unused-leftover' : ''}" draggable="true" ondragstart="basDragStart('bank',${i})" onclick="basMoveToPlaced(${i})">${allFull ? '🚫 ' : ''}${esc(w)}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      })()}
       <div class="flex-row mt-4"><button class="btn primary" onclick="checkBas()">✓ Kontrol Et</button><button class="btn" onclick="resetBasItem(UI.basIdx)">↻ Sıfırla</button><button class="btn soft" onclick="speakText(${esc(JSON.stringify(item.ans))}, 0.95)">🔊 Dinle (Neural HD)</button></div>
       ${UI.basChecked !== null ? `
         <div class="mt-3" style="padding:14px;border-radius:12px;background:${UI.basChecked?'#dcfce7':'#fee2e2'};color:${UI.basChecked?'#14532d':'#7f1d1d'};font-size:14px">
@@ -22543,7 +22804,7 @@ window.TOEFL_CLOUD_SYNC_KEY = "talha_toefl_2026";
       <div class="card" style="background:linear-gradient(135deg,#1e1b4b 0%,#312e81 100%);color:#fff;border:0">
         <div class="flex-between" style="flex-wrap:wrap;gap:14px">
           <div>
-            <div class="small" style="color:#c7d2fe;font-weight:700;letter-spacing:.04em">CANLI TOEFL iBT 2026 BANDI (v91) • ${scopeLabel}</div>
+            <div class="small" style="color:#c7d2fe;font-weight:700;letter-spacing:.04em">CANLI TOEFL iBT 2026 BANDI (v92) • ${scopeLabel}</div>
             <div style="font-size:40px;font-weight:800;margin:4px 0;display:flex;align-items:baseline;flex-wrap:wrap;gap:10px">
               <span>${ov.overall.toFixed(1)} <span style="font-size:20px;color:#a5b4fc">/ 6.0</span></span>
               <span style="font-size:15px;font-weight:800;background:rgba(52,211,153,.2);color:#6ee7b7;padding:4px 10px;border-radius:999px">≈ ${ov.toefl120} / 120 (${ov.toefl120Range}) • CEFR ${ov.cefr}</span>
