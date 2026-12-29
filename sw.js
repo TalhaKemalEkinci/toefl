@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toefl-2026-studio-v92-bas-fixed-slots';
+const CACHE_NAME = 'toefl-2026-studio-v93-fifo-review-deck';
 const ASSETS = ['./', './index.html', './manifest.json', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

@@ -1350,6 +1350,7 @@ function loadState() {
           pdfMocks: (parsed.pdfMocks && typeof parsed.pdfMocks === 'object') ? parsed.pdfMocks : {},
           vocabErrors: (parsed.vocabErrors && typeof parsed.vocabErrors === 'object') ? parsed.vocabErrors : {},
           reviewQuizDaily: (parsed.reviewQuizDaily && typeof parsed.reviewQuizDaily === 'object') ? parsed.reviewQuizDaily : {},
+      reviewDeck: (parsed.reviewDeck && typeof parsed.reviewDeck === 'object') ? parsed.reviewDeck : null,
           errorReadAnswers: (parsed.errorReadAnswers && typeof parsed.errorReadAnswers === 'object') ? parsed.errorReadAnswers : {},
           studyHours: (parsed.studyHours && typeof parsed.studyHours === 'object') ? parsed.studyHours : {},
           weeklyHourGoals: (parsed.weeklyHourGoals && typeof parsed.weeklyHourGoals === 'object') ? parsed.weeklyHourGoals : {},
@@ -18747,6 +18748,22 @@ window.TOEFL_CLOUD_SYNC_KEY = "talha_toefl_2026";
       }
     });
     APP_STATE.reviewQuizDaily = mergedRQ;
+    // 5b. Merge persistent FIFO reviewDeck (keep newest updatedAt queue order, union completedIds if same round)
+    if (remote.reviewDeck && typeof remote.reviewDeck === 'object' && Array.isArray(remote.reviewDeck.queue)) {
+      const locD = (APP_STATE.reviewDeck && typeof APP_STATE.reviewDeck === 'object') ? APP_STATE.reviewDeck : null;
+      const remD = remote.reviewDeck;
+      if (!locD || !Array.isArray(locD.queue) || (remD.updatedAt || 0) > (locD.updatedAt || 0)) {
+        APP_STATE.reviewDeck = {
+          queue: [...remD.queue],
+          completedIds: Array.isArray(remD.completedIds) ? [...remD.completedIds] : [],
+          rounds: Number(remD.rounds) || 0,
+          updatedAt: Number(remD.updatedAt) || Date.now()
+        };
+        localChanged = true;
+      } else if ((locD.updatedAt || 0) > (remD.updatedAt || 0)) {
+        needsPushBack = true;
+      }
+    }
 
     // 6. Merge studyHours (per-date max)
     const locSH = (APP_STATE.studyHours && typeof APP_STATE.studyHours === 'object') ? APP_STATE.studyHours : {};
@@ -22804,7 +22821,7 @@ window.TOEFL_CLOUD_SYNC_KEY = "talha_toefl_2026";
       <div class="card" style="background:linear-gradient(135deg,#1e1b4b 0%,#312e81 100%);color:#fff;border:0">
         <div class="flex-between" style="flex-wrap:wrap;gap:14px">
           <div>
-            <div class="small" style="color:#c7d2fe;font-weight:700;letter-spacing:.04em">CANLI TOEFL iBT 2026 BANDI (v92) • ${scopeLabel}</div>
+            <div class="small" style="color:#c7d2fe;font-weight:700;letter-spacing:.04em">CANLI TOEFL iBT 2026 BANDI (v93) • ${scopeLabel}</div>
             <div style="font-size:40px;font-weight:800;margin:4px 0;display:flex;align-items:baseline;flex-wrap:wrap;gap:10px">
               <span>${ov.overall.toFixed(1)} <span style="font-size:20px;color:#a5b4fc">/ 6.0</span></span>
               <span style="font-size:15px;font-weight:800;background:rgba(52,211,153,.2);color:#6ee7b7;padding:4px 10px;border-radius:999px">≈ ${ov.toefl120} / 120 (${ov.toefl120Range}) • CEFR ${ov.cefr}</span>
@@ -22955,6 +22972,307 @@ window.TOEFL_CLOUD_SYNC_KEY = "talha_toefl_2026";
   try { syncAllErrorStatsV90(true); } catch (e) {}
   try { updateLiveHeaderBadges(); } catch (e) {}
   try { if (typeof render === 'function') render(); } catch (e) {}
+})();
+
+
+
+// =========================================================================
+// V93: PERSISTENT ORDERED FIFO REVIEW DECK ENGINE (NO SHUFFLING, NO DAILY RESET)
+// =========================================================================
+(function initV93FifoReviewDeck() {
+  window.ensurePersistentReviewDeck = function() {
+    const pool = (typeof getReviewPool === 'function') ? getReviewPool() : [];
+    const byId = new Map();
+    pool.forEach(w => { if (w && w.id) byId.set(w.id, w); });
+
+    let changed = false;
+    if (!APP_STATE.reviewDeck || typeof APP_STATE.reviewDeck !== 'object' || !Array.isArray(APP_STATE.reviewDeck.queue)) {
+      // First-time init: lock current deterministic order permanently
+      const initialQueue = pool.map(w => w.id);
+      const initialCompleted = [];
+      // Preserve today's already-tested words by moving them to the back of the deck
+      try {
+        const todayRec = (typeof getTodayReviewRecord === 'function') ? getTodayReviewRecord() : null;
+        if (todayRec && Array.isArray(todayRec.testedIds) && todayRec.testedIds.length > 0) {
+          const doneSet = new Set(todayRec.testedIds.filter(id => byId.has(id)));
+          const front = initialQueue.filter(id => !doneSet.has(id));
+          const back = initialQueue.filter(id => doneSet.has(id));
+          APP_STATE.reviewDeck = {
+            queue: [...front, ...back],
+            completedIds: [...back],
+            rounds: Number(todayRec.rounds) || 0,
+            updatedAt: Date.now()
+          };
+        } else {
+          APP_STATE.reviewDeck = {
+            queue: initialQueue,
+            completedIds: initialCompleted,
+            rounds: 0,
+            updatedAt: Date.now()
+          };
+        }
+      } catch (e) {
+        APP_STATE.reviewDeck = { queue: initialQueue, completedIds: [], rounds: 0, updatedAt: Date.now() };
+      }
+      changed = true;
+    }
+
+    const deck = APP_STATE.reviewDeck;
+    if (!Array.isArray(deck.completedIds)) { deck.completedIds = []; changed = true; }
+    if (typeof deck.rounds !== 'number') { deck.rounds = 0; changed = true; }
+
+    // Reconcile queue: keep existing valid IDs in EXACT saved order; append any newly added unknown words to the back
+    const seen = new Set();
+    const nextQueue = [];
+    for (let i = 0; i < deck.queue.length; i++) {
+      const id = deck.queue[i];
+      if (byId.has(id) && !seen.has(id)) {
+        seen.add(id);
+        nextQueue.push(id);
+      } else {
+        changed = true;
+      }
+    }
+    for (let i = 0; i < pool.length; i++) {
+      const id = pool[i].id;
+      if (!seen.has(id)) {
+        seen.add(id);
+        nextQueue.push(id);
+        changed = true;
+      }
+    }
+    if (nextQueue.length !== deck.queue.length) changed = true;
+    deck.queue = nextQueue;
+
+    // Clean completedIds to only valid pool IDs (deduplicated)
+    const compSeen = new Set();
+    const nextComp = [];
+    for (let i = 0; i < deck.completedIds.length; i++) {
+      const id = deck.completedIds[i];
+      if (byId.has(id) && !compSeen.has(id)) {
+        compSeen.add(id);
+        nextComp.push(id);
+      } else {
+        changed = true;
+      }
+    }
+    deck.completedIds = nextComp;
+
+    if (changed) {
+      deck.updatedAt = Date.now();
+      try { saveState(); } catch (e) {}
+    }
+
+    const orderedWords = deck.queue.map(id => byId.get(id)).filter(Boolean);
+    const remainingWords = orderedWords.filter(w => !compSeen.has(w.id));
+    return {
+      deck,
+      pool: orderedWords,
+      byId,
+      remaining: remainingWords,
+      poolSize: orderedWords.length,
+      testedCount: deck.completedIds.length,
+      rounds: deck.rounds || 0
+    };
+  };
+
+  window.rotateReviewDeckWordToBack = function(wordId) {
+    const info = ensurePersistentReviewDeck();
+    const deck = info.deck;
+    const idx = deck.queue.indexOf(wordId);
+    if (idx !== -1) {
+      deck.queue.splice(idx, 1);
+      deck.queue.push(wordId);
+    }
+    if (!deck.completedIds.includes(wordId)) {
+      deck.completedIds.push(wordId);
+    }
+    let roundCompleted = false;
+    if (deck.queue.length > 0 && deck.completedIds.length >= deck.queue.length) {
+      deck.rounds = (deck.rounds || 0) + 1;
+      deck.completedIds = [];
+      roundCompleted = true;
+    }
+    deck.updatedAt = Date.now();
+    saveState();
+    return { roundCompleted, rounds: deck.rounds, completedCount: deck.completedIds.length, total: deck.queue.length };
+  };
+
+  window.removeWordFromReviewDeck = function(wordId) {
+    if (!APP_STATE.reviewDeck) return;
+    const deck = APP_STATE.reviewDeck;
+    if (Array.isArray(deck.queue)) {
+      const idx = deck.queue.indexOf(wordId);
+      if (idx !== -1) deck.queue.splice(idx, 1);
+    }
+    if (Array.isArray(deck.completedIds)) {
+      const cidx = deck.completedIds.indexOf(wordId);
+      if (cidx !== -1) deck.completedIds.splice(cidx, 1);
+    }
+    deck.updatedAt = Date.now();
+    saveState();
+  };
+
+  // Override getTodayReviewProgress so ALL progress bars & counters reflect persistent full-deck FIFO progress (NO midnight wipe!)
+  window.getTodayReviewProgress = function() {
+    const info = ensurePersistentReviewDeck();
+    return {
+      pool: info.pool,
+      poolSize: info.poolSize,
+      testedCount: info.testedCount,
+      remaining: info.remaining,
+      rounds: info.rounds,
+      isDone: info.poolSize === 0 || info.rounds >= 1
+    };
+  };
+
+  // Override standard Tekrar Havuzu picker: ALWAYS take front of persistent FIFO queue (NO random shuffle!)
+  window.pickNextReviewWord = function() {
+    const info = ensurePersistentReviewDeck();
+    if (info.poolSize === 0) { UI.rqCurrentId = null; UI.rqOpts = null; return null; }
+    const target = info.pool[0];
+    UI.rqCurrentId = target.id;
+    UI.rqAns = null;
+    const distractors = (typeof pickSmartVocabDistractors === 'function')
+      ? pickSmartVocabDistractors(target, 3)
+      : MASTER_VOCAB.filter(v => v.id !== target.id && v.tr !== target.tr && (typeof isCleanTurkishDistractor !== 'function' || isCleanTurkishDistractor(v.tr))).sort(() => Math.random() - 0.5).slice(0, 3);
+    UI.rqOpts = [target, ...distractors].sort((a, b) => a.tr.localeCompare(b.tr));
+    return target;
+  };
+
+  // Override standard answerReviewQuiz: immediately rotate passed word to back of persistent FIFO deck!
+  window.answerReviewQuiz = function(selectedId, correctId) {
+    if (UI.rqAns) return;
+    UI.rqAns = selectedId;
+    const ok = selectedId === correctId;
+    if (typeof logPerf === 'function') logPerf('vocab', ok, 'rq_' + todayIso() + '_' + correctId);
+    if (typeof playVocabCardSfx === 'function') playVocabCardSfx(ok ? 'toss_ok' : 'tuck_back');
+
+    const rec = getTodayReviewRecord();
+    if (!ok) {
+      APP_STATE.vocabErrors[correctId] = Math.min(5, getVocabErrorLevel(correctId) + 1);
+      rec.wrongCount = (rec.wrongCount || 0) + 1;
+    } else {
+      rec.rightCount = (rec.rightCount || 0) + 1;
+    }
+    if (!rec.testedIds.includes(correctId)) rec.testedIds.push(correctId);
+
+    const rot = rotateReviewDeckWordToBack(correctId);
+    if (rot.roundCompleted) {
+      rec.rounds = (rec.rounds || 0) + 1;
+      saveState();
+      showToast(`🏆 Tüm ${rot.total} kelimelik Tekrar Destesi Tur ${rot.rounds} tamamlandı!`);
+      if (typeof checkVocabLabAutoComplete === 'function') checkVocabLabAutoComplete(false);
+    }
+    render();
+  };
+
+  window.graduateFromReviewPool = function(id) {
+    APP_STATE.vocabStatus[id] = 'known';
+    removeWordFromReviewDeck(id);
+    UI.rqCurrentId = null;
+    UI.rqOpts = null;
+    UI.rqAns = null;
+    showToast('✓ Kelime öğrenildi olarak elendi ve tekrar destesinden çıkarıldı!');
+    if (typeof checkVocabLabAutoComplete === 'function') checkVocabLabAutoComplete(false);
+    render();
+  };
+
+  // Override 3D Arena card picker: ALWAYS take front of persistent FIFO queue (ZERO Math.random!)
+  window.pickNextArenaCard = function() {
+    const info = ensurePersistentReviewDeck();
+    if (!info.poolSize) {
+      ARENA_3D.currentWordId = null;
+      ARENA_3D.options = null;
+      return null;
+    }
+    const pick = info.pool[0];
+    const pickTrNorm = String(pick.tr || '').trim().toLowerCase();
+    const cleanPool = MASTER_VOCAB.filter(v => {
+      if (v.id === pick.id || !v.tr) return false;
+      const t = String(v.tr).trim();
+      if (t.toLowerCase() === pickTrNorm) return false;
+      return t.length >= 2 && t.length <= 68 && !t.includes('Syn.') && !t.includes(';') && !t.startsWith('/') && !/[A-Za-z]{4,}\s+[A-Za-z]{4,}\s+[A-Za-z]{4,}/.test(t);
+    });
+    const distractors = (typeof pickSmartVocabDistractors === 'function')
+      ? pickSmartVocabDistractors(pick, 3, cleanPool)
+      : cleanPool.sort(() => Math.random() - 0.5).slice(0, 3);
+    const opts = [pick, ...distractors].sort(() => Math.random() - 0.5);
+
+    ARENA_3D.currentWordId = pick.id;
+    ARENA_3D.options = opts;
+    ARENA_3D.answeredId = null;
+    ARENA_3D.wasCorrect = null;
+    return pick;
+  };
+
+  // Override open3DReviewArena so reopening ALWAYS resumes at queue[0] (the exact next word in order!)
+  window.open3DReviewArena = function() {
+    clearArenaTimers();
+    ARENA_3D.open = true;
+    ARENA_3D.mode = 'quiz';
+    playArenaSound('chest');
+    ARENA_3D.animState = 'chest-open';
+    const info = ensurePersistentReviewDeck();
+    if (!info.poolSize) {
+      ARENA_3D.currentWordId = null;
+      ARENA_3D.options = null;
+    } else if (ARENA_3D.currentWordId !== info.pool[0].id || !ARENA_3D.options) {
+      pickNextArenaCard();
+    }
+    document.body.style.overflow = 'hidden';
+    render3DReviewArenaDOM();
+  };
+
+  // Override 3D Arena answer handler: rotate answered word straight to the back of the persistent FIFO deck!
+  window.arenaAnswerOption = function(selectedId, correctId) {
+    if (ARENA_3D.answeredId) return;
+    ARENA_3D.answeredId = selectedId;
+    const ok = selectedId === correctId;
+    ARENA_3D.wasCorrect = ok;
+
+    if (typeof logPerf === 'function') logPerf('vocab', ok, 'rq_' + todayIso() + '_' + correctId);
+    const rec = getTodayReviewRecord();
+    if (!ok) {
+      APP_STATE.vocabErrors[correctId] = Math.min(5, getVocabErrorLevel(correctId) + 1);
+      rec.wrongCount = (rec.wrongCount || 0) + 1;
+      ARENA_3D.streak = 0;
+      ARENA_3D.sessionWrong++;
+    } else {
+      rec.rightCount = (rec.rightCount || 0) + 1;
+      ARENA_3D.streak++;
+      ARENA_3D.sessionRight++;
+    }
+    if (!rec.testedIds.includes(correctId)) rec.testedIds.push(correctId);
+
+    const rot = rotateReviewDeckWordToBack(correctId);
+    if (rot.roundCompleted) {
+      rec.rounds = (rec.rounds || 0) + 1;
+      saveState();
+      showToast(`🏆 Tüm ${rot.total} kelimelik Tekrar Destesi Tur ${rot.rounds} tamamlandı!`);
+      if (typeof checkVocabLabAutoComplete === 'function') checkVocabLabAutoComplete(false);
+    }
+
+    ARENA_3D.animState = '';
+    render3DReviewArenaDOM();
+
+    const delayMs = ok ? 620 : 1350;
+    ARENA_3D.timerId = setTimeout(() => {
+      arenaAdvanceNow(ok ? 'toss-right' : 'tuck-back');
+    }, delayMs);
+  };
+
+  window.arenaGraduateWord = function(wordId) {
+    if (ARENA_3D.animState === 'toss-right' || ARENA_3D.animState === 'tuck-back') return;
+    APP_STATE.vocabStatus[wordId] = 'known';
+    removeWordFromReviewDeck(wordId);
+    if (typeof checkVocabLabAutoComplete === 'function') checkVocabLabAutoComplete(false);
+    showToast('✓ Kelime öğrenildi — desteden çıkarıldı!');
+    arenaAdvanceNow('toss-right');
+  };
+
+  // Initialize persistent deck on startup
+  try { ensurePersistentReviewDeck(); } catch (e) {}
 })();
 
 </script>
