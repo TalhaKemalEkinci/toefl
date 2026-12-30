@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toefl-2026-studio-v94-mega-content';
+const CACHE_NAME = 'toefl-2026-studio-v95-ctw-fix';
 const ASSETS = ['./', './index.html', './manifest.json', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
