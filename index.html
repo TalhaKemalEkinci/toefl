@@ -4675,12 +4675,12 @@ function cycleCustomWordVisual(wordId) {
             "tokens": [
                   "was",
                   "very",
-                  "my opinion",
+                  "my opinion,",
                   "it",
                   "not",
                   "entertaining"
             ],
-            "ans": "my opinion it was not very entertaining",
+            "ans": "my opinion, it was not very entertaining",
             "rule": "ETS PT2: Giriş öbeği ('In my opinion') + düz cümle."
       },
       {
@@ -5221,13 +5221,13 @@ function cycleCustomWordVisual(wordId) {
                   "most",
                   "what",
                   "part",
-                  "the",
+                  "impress",
                   "impressed",
                   "them"
             ],
             "ans": "did they mention what part impressed them most",
-            "distractor": "the",
-            "rule": "Complete Test 1 (Çeldiricili): Soru + dolaylı 'what part impressed them most' ('the' çeldirici)."
+            "distractor": "impress",
+            "rule": "Complete Test 1 (Çeldiricili): Soru + dolaylı 'what part impressed them most' ('impress' çeldirici — geçmiş zaman 'impressed' gerekir)."
       },
       {
             "id": "b_ct1_2",
@@ -5855,12 +5855,12 @@ function cycleCustomWordVisual(wordId) {
             "id": "b_bsp_3",
             "ctx": "A: Have you ever visited the museum downtown?\nB: No, _______________ . (BAS Practice #3)",
             "tokens": [
-                  "been there",
+                  "been there,",
                   "I",
                   "but I would like to go",
                   "have never"
             ],
-            "ans": "I have never been there but I would like to go",
+            "ans": "I have never been there, but I would like to go",
             "rule": "BAS Practice: Present Perfect ('have never been') + karşıtlık bağlacı."
       },
       {
@@ -5915,12 +5915,12 @@ function cycleCustomWordVisual(wordId) {
             "ctx": "A: Is the package here yet?\nB: No, _______________ . (BAS Practice #8)",
             "tokens": [
                   "will call",
-                  "has not arrived",
+                  "has not arrived,",
                   "it",
                   "so I",
                   "the company"
             ],
-            "ans": "it has not arrived so I will call the company",
+            "ans": "it has not arrived, so I will call the company",
             "rule": "BAS Practice: Present Perfect + 'so' sonuç cümlesi."
       },
       {
@@ -5940,12 +5940,12 @@ function cycleCustomWordVisual(wordId) {
             "ctx": "A: Did the team play outside yesterday?\nB: _______________ . (BAS Practice #10)",
             "tokens": [
                   "the game",
-                  "it was raining",
+                  "it was raining,",
                   "they",
                   "continued",
                   "although"
             ],
-            "ans": "although it was raining they continued the game",
+            "ans": "although it was raining, they continued the game",
             "rule": "BAS Practice: Zıtlık bağlacı ('Although + tam cümle, ana cümle')."
       }
 ];
@@ -6244,7 +6244,7 @@ function cycleCustomWordVisual(wordId) {
         "tokens": [
             "It",
             "was",
-            "delayed",
+            "delayed,",
             "but",
             "the",
             "ride",
@@ -6252,7 +6252,7 @@ function cycleCustomWordVisual(wordId) {
             "take",
             "long"
         ],
-        "ans": "It was delayed but the ride didn't take long",
+        "ans": "It was delayed, but the ride didn't take long",
         "rule": "Gölge (Compound sentence with contrast 'but' + Passive + Past negative)."
     },
     "b24": {
@@ -8374,7 +8374,7 @@ const BAS_PATTERNS = [
     ],
     variations: [
       { ctx: 'Academic Sentence: Not only _______________, but it also lowered transit fares.', tokens: ['did','the','subway','expansion','reduce','congestion'], ans: 'did the subway expansion reduce congestion', tip: 'Not only + did + Özne (the subway expansion) + V1 (reduce)' },
-      { ctx: 'Academic Sentence: Rarely _______________ such dramatic seasonal rainfall.', tokens: ['have','meteorologists','recorded','in','this','region'], ans: 'have meteorologists recorded in this region', tip: 'Rarely + have + Özne (meteorologists) + V3 (recorded)' },
+      { ctx: 'Academic Sentence: Rarely _______________ such dramatic seasonal rainfall in this region.', tokens: ['have','meteorologists','ever','recorded'], ans: 'have meteorologists ever recorded', tip: 'Rarely + have + Özne (meteorologists) + ever + V3 (recorded)' },
       { ctx: 'Academic Sentence: Never before _______________ so rapidly in a single decade.', tokens: ['has','battery','storage','cost','fallen'], ans: 'has battery storage cost fallen', tip: 'Never before + has + Özne + V3 (fallen)' },
       { ctx: 'Academic Sentence: Seldom _______________ a clear consensus on tax reform.', tokens: ['do','economists','reach'], ans: 'do economists reach', tip: 'Seldom + do + Özne (economists) + V1 (reach)' },
       { ctx: 'Academic Sentence: Not only _______________, but she also mentored junior analysts.', tokens: ['did','the','director','redesign','the','workflow'], ans: 'did the director redesign the workflow', tip: 'Not only + did + Özne + V1 (redesign)' }
@@ -8868,6 +8868,23 @@ function getFilteredBasIndices() {
   });
   return out.length ? out : BAS_ITEMS.map((_, i) => i);
 }
+function stepBas(delta) {
+  const list = getFilteredBasIndices();
+  if (!list.length) return;
+  const pos = list.indexOf(UI.basIdx);
+  if (pos === -1) {
+    if (delta >= 0) {
+      const nextAfter = list.find(i => i > UI.basIdx);
+      initBas(nextAfter !== undefined ? nextAfter : list[0]);
+    } else {
+      const prevBefore = [...list].reverse().find(i => i < UI.basIdx);
+      initBas(prevBefore !== undefined ? prevBefore : list[list.length - 1]);
+    }
+    return;
+  }
+  const nextPos = (pos + delta + list.length) % list.length;
+  initBas(list[nextPos]);
+}
 function renderBas() {
   if (typeof syncBasShadowItems === 'function') syncBasShadowItems();
   if (UI.basIdx >= BAS_ITEMS.length) UI.basIdx = 0;
@@ -8952,9 +8969,9 @@ function renderBas() {
         </div>
         <div class="flex-row">
           <span class="pill ${solvedCount===BAS_ITEMS.length?'ok':'indigo'}">${solvedCount} / ${BAS_ITEMS.length} ✅</span>
-          <button class="btn sm" onclick="initBas((UI.basIdx - 1 + BAS_ITEMS.length) % BAS_ITEMS.length)">← Önceki</button>
+          <button class="btn sm" onclick="stepBas(-1)">← Önceki</button>
           <span class="pill slate">${UI.basIdx + 1} / ${BAS_ITEMS.length}</span>
-          <button class="btn sm" onclick="initBas((UI.basIdx + 1) % BAS_ITEMS.length)">Sonraki →</button>
+          <button class="btn sm" onclick="stepBas(1)">Sonraki →</button>
         </div>
       </div>
 
@@ -8979,7 +8996,10 @@ function renderBas() {
       ${isSolved ? `
         <div class="flex-between mt-3" style="padding:10px 14px;border-radius:10px;background:#f0fdf4;border:1px solid #86efac;color:#166534">
           <span class="small" style="font-weight:700">✅ Soru #${UI.basIdx+1} Tamamlandı! Doğru cümle dizilimin kalıcı olarak kaydedildi.</span>
-          <button class="btn sm" onclick="resetBasItem(${UI.basIdx})">↻ Tekrar Çöz</button>
+          <div class="flex-row" style="gap:6px">
+            <button class="btn sm" onclick="resetBasItem(${UI.basIdx})">↻ Tekrar Çöz</button>
+            <button class="btn sm primary" onclick="stepBas(1)">Sonraki Soru →</button>
+          </div>
         </div>
       ` : ''}
 
@@ -9014,12 +9034,31 @@ function renderBas() {
           </div>
         `;
       })()}
-      <div class="flex-row mt-4"><button class="btn primary" onclick="checkBas()">✓ Kontrol Et</button><button class="btn" onclick="resetBasItem(UI.basIdx)">↻ Sıfırla</button><button class="btn soft" onclick="speakText(${esc(JSON.stringify(item.ans))}, 0.95)">🔊 Dinle (Neural HD)</button></div>
+      <div class="flex-between mt-4" style="flex-wrap:wrap;gap:8px">
+        <div class="flex-row" style="gap:8px;flex-wrap:wrap">
+          <button class="btn primary" onclick="checkBas()">✓ Kontrol Et</button>
+          <button class="btn" onclick="resetBasItem(UI.basIdx)">↻ Sıfırla</button>
+          <button class="btn soft" onclick="speakText(${esc(JSON.stringify(item.ans))}, 0.95)">🔊 Dinle (Neural HD)</button>
+        </div>
+        <div class="flex-row" style="gap:6px">
+          <button class="btn" onclick="stepBas(-1)" title="Önceki soru">← Önceki</button>
+          <span class="pill slate">#${UI.basIdx + 1} / ${BAS_ITEMS.length}</span>
+          <button class="btn primary" onclick="stepBas(1)" title="Sonraki soru">Sonraki →</button>
+        </div>
+      </div>
       ${UI.basChecked !== null ? `
         <div class="mt-3" style="padding:14px;border-radius:12px;background:${UI.basChecked?'#dcfce7':'#fee2e2'};color:${UI.basChecked?'#14532d':'#7f1d1d'};font-size:14px">
-          <strong>${UI.basChecked ? '✓ Mükemmel!' : '✗ Doğru Dizilim:'}</strong> <em>${esc(item.ans)}</em>
-          ${item.distractor ? `<br/><span class="small"><strong>🚫 Çeldirici (Kullanılmayan Kelime):</strong> <code>${esc(item.distractor)}</code></span>` : ''}
-          <br/><span class="small"><strong>Kural:</strong> ${esc(item.rule)}</span>
+          <div class="flex-between" style="flex-wrap:wrap;gap:8px;align-items:flex-start">
+            <div style="flex:1;min-width:220px">
+              <strong>${UI.basChecked ? '✓ Mükemmel!' : '✗ Doğru Dizilim:'}</strong> <em>${esc(item.ans)}</em>
+              ${item.distractor ? `<br/><span class="small"><strong>🚫 Çeldirici (Kullanılmayan Kelime):</strong> <code>${esc(item.distractor)}</code></span>` : ''}
+              <br/><span class="small"><strong>Kural:</strong> ${esc(item.rule)}</span>
+            </div>
+            <div class="flex-row" style="gap:6px">
+              <button class="btn sm" onclick="stepBas(-1)">← Önceki</button>
+              <button class="btn primary" onclick="stepBas(1)">Sonraki Soru →</button>
+            </div>
+          </div>
           ${!UI.basChecked ? `
             <div class="mt-3" style="padding:12px;border-radius:10px;background:rgba(255,255,255,0.85);color:#0f172a;border:1px solid #fca5a5">
               <div style="font-weight:800;margin-bottom:4px">🔬 Hata Analizi — Kalıp #${itemPat.num}: ${esc(itemPat.name)}</div>
